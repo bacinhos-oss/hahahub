@@ -117,7 +117,7 @@ const Navigation: React.FC<NavigationProps> = ({ activePage, onNavigate, onLogou
 
       {/* MOBILE MENU */}
       {menuOpen && (
-        <div className="lg:hidden absolute top-full left-0 right-0 bg-brand-black px-6 py-8 space-y-6 animate-in slide-in-from-top-2">
+        <div className="lg:hidden fixed left-0 right-0 bottom-0 bg-brand-black px-6 pt-8 pb-16 space-y-6 overflow-y-auto overscroll-contain animate-in slide-in-from-top-2" style={{ top: 72, WebkitOverflowScrolling: 'touch' }}>
           {user && (
             <button onClick={() => go('subscription')} className="w-full flex items-center gap-4 pb-6 border-b-2 border-white/10 text-left">
               <ProfilePhoto name={user.name} url={(user as any).avatar_url} tier={tier} size={48} />
