@@ -1,6 +1,7 @@
 import { Logo } from '../components/Logo';
 import React, { useState, useEffect } from 'react'
 import { supabase } from '../lib/supabase'
+import { track } from '../lib/analytics'
 import { normalizeEmail } from '../lib/normalizeEmail'
 import { User } from '../types'
 
@@ -24,10 +25,6 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
   const [resetSent, setResetSent] = useState(false)
   const [fromInviteLink, setFromInviteLink] = useState(false)
 
-  // Registration flow
-  const [regStep, setRegStep] = useState<'form' | 'payment' | 'success'>('form')
-  const [pendingUser, setPendingUser] = useState<any>(null)
-  const [showPaymentModal, setShowPaymentModal] = useState(false)
 
   useEffect(() => {
     const hash = window.location.hash.substring(1)
@@ -38,35 +35,6 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
     // account yet).
     if (hash === 'signup') { setIsNew(true); setFromInviteLink(true) }
   }, [])
-
-  const completeRegistration = async () => {
-    if (!pendingUser) return
-    const expiry = new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
-      .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
-    const { error: activateError } = await supabase.from('profiles').update({ is_paid: true, subscription_expiry: expiry }).eq('id', pendingUser.id)
-    if (activateError) {
-      console.error('Post-payment activation failed:', activateError)
-      // Don't show fake success — the payment went through but access wasn't
-      // recorded. The Stripe webhook also sets is_paid server-side as backup,
-      // but tell the user to contact us so nobody pays and stays locked out.
-      setError('Payment received, but activating your account hit a snag. Please contact info@hahahub.art and we will activate you right away.')
-      setShowPaymentModal(false)
-      return
-    }
-    const user: User = {
-      id: pendingUser.id, email: pendingUser.email,
-      name: name.toUpperCase(),
-      role: 'Producer',
-      avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${pendingUser.email}`,
-      isPaid: true, isAdmin: false,
-      subscription: { type: 'Annual', expiryDate: expiry, status: 'Active', discounts: ['-20% on script printing', 'VIP Networking', 'Unlimited PDF downloads'] },
-      favorites: [], uploadedShowIds: [],
-    }
-    setCurrentUser(user)
-    setShowPaymentModal(false)
-    setRegStep('success')
-    setTimeout(() => { onSuccess(true) }, 3500)
-  }
 
   const handleForgotPassword = async () => {
     if (!email) { setError('Please enter your email address first.'); return }
@@ -117,6 +85,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
         // FREE JOIN: anyone can register, no invite or payment needed
         const { data, error: signUpError } = await supabase.auth.signUp({ email: signupEmail, password })
         if (signUpError) throw signUpError
+        track('sign_up', { method: 'email', invited: invite ? 'yes' : 'no' })
         if (data.user) {
           const isPaid = true
           const userType = 'roar'
@@ -155,16 +124,13 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
               favorites: [], uploadedShowIds: [],
             })
             onSuccess(true)
-          } else {
-            // Go to payment step
-            setPendingUser({ id: data.user.id, email: signupEmail })
-            setShowPaymentModal(true)
           }
         }
       } else {
         const cleanLoginEmail = email.trim().toLowerCase()
         const { data, error: signInError } = await supabase.auth.signInWithPassword({ email: cleanLoginEmail, password })
         if (signInError) throw signInError
+        track('login', { method: 'email' })
         if (data.user) {
           const { data: profile } = await supabase.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
           const isAdmin = cleanLoginEmail === ADMIN_EMAIL
@@ -222,27 +188,6 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
         <h2 className="text-3xl font-black uppercase italic mb-4 text-brand-cyan">CHECK YOUR EMAIL</h2>
         <p className="font-bold italic text-gray-600 mb-8">We sent a password reset link to <strong>{email}</strong>.</p>
         <button onClick={() => { setResetSent(false); setIsResetMode(false) }} className="w-full bg-black text-brand-cyan font-black py-5 uppercase border-4 border-black shadow-neo-cyan italic">Back to Log In</button>
-      </div>
-    </div>
-  )
-
-  // SUCCESS SCREEN
-  if (regStep === 'success') return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-brand-black overflow-x-hidden">
-      <div className="w-full max-w-md bg-white border-8 border-black p-6 md:p-12 shadow-[12px_12px_0px_#03DAC6] text-center">
-        <div className="mb-8"><Logo height={44} /></div>
-        <div className="w-28 h-28 bg-brand-yellow border-4 border-black mx-auto flex items-center justify-center rotate-3 shadow-[8px_8px_0px_#FF0266] mb-8">
-          <span className="text-5xl">🥊</span>
-        </div>
-        <h2 className="text-4xl font-black uppercase italic mb-3 text-black leading-tight">All Set Up.<br/>Time to Punch.</h2>
-        <p className="font-black text-brand-pink uppercase tracking-[0.2em] text-sm mb-4">You're set up. Go hunt. 🎭</p>
-        <p className="text-gray-600 font-bold text-sm mb-2">Welcome, <strong className="text-black">{name.toUpperCase()}</strong>!</p>
-        <p className="text-gray-400 text-xs uppercase font-bold tracking-widest">Break a Laffing Leg. 🦵</p>
-        <div className="flex justify-center gap-1 mt-6">
-          {[...Array(5)].map((_, i) => (
-            <div key={i} className="w-2 h-2 bg-brand-cyan animate-bounce" style={{ animationDelay: `${i * 0.15}s` }}></div>
-          ))}
-        </div>
       </div>
     </div>
   )

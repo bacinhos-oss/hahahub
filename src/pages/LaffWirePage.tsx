@@ -3,6 +3,7 @@ import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
 import { Page, User } from '../types';
 import { supabase } from '../lib/supabase';
+import { track } from '../lib/analytics';
 import Smile from '../components/Smile';
 import { Mascot, ProfilePhoto, getTier, isShownTier } from '../components/Mascot';
 
@@ -116,7 +117,7 @@ const LaffWirePage: React.FC<LaffWirePageProps> = ({ onNavigate, onLogout, user,
       user_id: user.id, type: postType, content: newPost.trim(), likes_count: 0, is_private: false
     });
     if (error) { setPostError('Error: ' + error.message); }
-    else { setNewPost(''); setPostSuccess(true); setTimeout(() => setPostSuccess(false), 3000); loadPosts(); }
+    else { track('wire_post', { post_type: postType }); setNewPost(''); setPostSuccess(true); setTimeout(() => setPostSuccess(false), 3000); loadPosts(); }
     setSubmitting(false);
   };
 

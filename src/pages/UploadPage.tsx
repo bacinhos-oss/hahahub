@@ -3,6 +3,7 @@ import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
 import { Page, User, Show } from '../types';
 import { supabase } from '../lib/supabase';
+import { track } from '../lib/analytics';
 import Smile from '../components/Smile';
 import { ShowFormFields } from '../components/ShowFields';
 import { emptyForm, formToDb, missingRequired, requiredChecklist, SHOW_SECTIONS, ShowForm } from '../lib/showFields';
@@ -154,6 +155,7 @@ const UploadPage: React.FC<UploadPageProps> = ({ onNavigate, onLogout, user, onU
       return;
     }
     if (data) {
+      track('show_listed', { show_id: data.id, show_title: data.title });
       onUpload(data as unknown as Show);
       setIsSuccess(true);
       setTimeout(() => { setIsSuccess(false); onNavigate('subscription'); }, 3000);

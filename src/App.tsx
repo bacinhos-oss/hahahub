@@ -20,6 +20,7 @@ import LaffWirePage from './pages/LaffWirePage'
 import ProducerPage from './pages/ProducerPage'
 import Smile from './components/Smile'
 import { Analytics } from "@vercel/analytics/react"
+import { trackPage, track, setVisitor } from './lib/analytics'
 import { logError } from './lib/errorLogger'
 import { getTier, isSampleShow } from './components/Mascot'
 
@@ -43,8 +44,14 @@ const App: React.FC = () => {
   const [currentProducerId, setCurrentProducerId] = useState<string | undefined>(undefined)
   const [currentShowId, setCurrentShowId] = useState<string | null>(null)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  // Google Analytics: one page view per in-app page.
+  useEffect(() => {
+    // On load the app starts on 'landing' before it reads the #page, so skip that first false view.
+    const h = window.location.hash.substring(1)
+    if (h && VALID_PAGES.includes(h) && h !== currentPage) return
+    trackPage(currentPage)
+  }, [currentPage])
   const [loading, setLoading] = useState(true)
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false)
   const [suspendedNotice, setSuspendedNotice] = useState(false)
 
   // My Hub tells us when the member changes their profile photo, so the navigation updates at once.
@@ -166,7 +173,7 @@ const App: React.FC = () => {
         favorites: data?.favorites || [],
       }
       setCurrentUser(user)
-      if (isAdmin) setIsAdminAuthenticated(true)
+      setVisitor({ member: true, internal: isAdmin, tier: data?.member_tier || 'member' })
       if (!data?.onboarded && !isAdmin) setShowOnboarding(true)
       setLoading(false)
     } catch { 
@@ -207,7 +214,6 @@ const App: React.FC = () => {
   const handleLogout = async () => {
     await supabase.auth.signOut()
     setCurrentUser(null)
-    setIsAdminAuthenticated(false)
     setCurrentPage('landing')
   }
 
@@ -244,6 +250,7 @@ const App: React.FC = () => {
       const sh: any = shows.find(s => s.id === showId)
       if (currentUser?.isAdmin || currentUser?.email === 'bacinhos@gmail.com' || (sh && currentUser?.id && sh.user_id === currentUser.id)) return
     }
+    if (type === 'view') { const sv: any = shows.find(s => s.id === showId); track('view_show', { show_id: showId, show_title: sv?.title || '', show_country: sv?.location || '' }) }
     // Optimistic update UI
     setShows(prev => prev.map(s => {
       if (s.id !== showId) return s

@@ -1,12 +1,11 @@
 import { ShowFormFields } from '../components/ShowFields';
 import { formFromShow, formToDb, missingRequired, ShowForm } from '../lib/showFields';
 import { mapShow } from '../lib/mapShow';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
 import { supabase } from '../lib/supabase';
 import ProducerStudio from './ProducerStudio';
-import { Badge, getProfileBadges } from '../components/Badge';
 import { Mascot, ProfilePhoto, TIERS, getTier } from '../components/Mascot';
 import DealsPipelinePage from './DealsPipelinePage';
 import Smile from '../components/Smile';
@@ -23,246 +22,6 @@ interface SubscriptionPageProps {
   onUpdateShow: (show: Show) => void;
 }
 
-const CONTRACT_TEMPLATES = [
-  {
-    title: 'Standard Licensing Agreement', tag: 'Essential', icon: 'description', color: 'brand-cyan',
-    desc: 'Basic template for granting performance rights to a foreign producer. Covers territory, duration, royalties and exclusivity.',
-    content: `THEATRICAL LICENSING AGREEMENT
-
-This Agreement is entered into as of [DATE] between:
-
-LICENSOR: [Name/Company], hereinafter "Rights Holder"
-Address: [Address], [Country] | Email: [Email]
-
-LICENSEE: [Name/Company], hereinafter "Producer"  
-Address: [Address], [Country] | Email: [Email]
-
-1. GRANT OF RIGHTS
-The Rights Holder grants the Producer a license to produce and perform "[SHOW TITLE]" under:
-Territory: [Country/Region] | Language: [Language]
-Duration: [START DATE] to [END DATE] | Max Performances: [NUMBER]
-
-2. FINANCIAL TERMS
-Royalty: [X] pct of gross box office per performance
-Minimum Guarantee: EUR [AMOUNT] per performance
-Advance Payment: EUR [AMOUNT] (non-refundable, due upon signing)
-Payment: Within 30 days after each performance
-
-3. ARTISTIC REQUIREMENTS
-- Present the Work substantially as written
-- No material changes without written consent
-- Credit original author and production company in all materials
-- Submit all marketing materials for approval prior to publication
-
-4. CREDITS
-All programs, posters, and advertising must include:
-"[SHOW TITLE] is presented by arrangement with [RIGHTS HOLDER NAME]"
-"Originally produced by [ORIGINAL PRODUCTION COMPANY]"
-
-5. TERMINATION
-Either party may terminate with 30 days written notice for material breach uncured within 14 days.
-
-6. GOVERNING LAW: Laws of [COUNTRY]
-
-Rights Holder: _________________________ Date: _________
-Producer: _________________________ Date: _________`
-  },
-  {
-    title: 'Option Agreement', tag: 'First Step', icon: 'timer', color: 'brand-pink',
-    desc: 'Grants a producer exclusive rights to negotiate a full license within a set period — standard first step in any deal.',
-    content: `THEATRICAL OPTION AGREEMENT
-
-This Option Agreement is made as of [DATE] between:
-RIGHTS HOLDER: [Name/Company]
-PRODUCER: [Name/Company]
-WORK: "[SHOW TITLE]" written by [AUTHOR]
-
-1. OPTION GRANT
-For EUR [OPTION FEE] (receipt acknowledged), Rights Holder grants Producer an exclusive option to negotiate and execute a full Licensing Agreement.
-
-2. OPTION PERIOD
-Valid for [NUMBER] months from signing.
-Extension: [NUMBER] additional months upon payment of EUR [EXTENSION FEE].
-
-3. OPTION FEE
-EUR [AMOUNT] — non-refundable, applicable toward advance if full license executed.
-
-4. PRODUCER'S RIGHTS DURING OPTION
-- Develop production plans and approach venues
-- Apply for grants and funding
-- Announce production as "in development"
-
-5. EXCLUSIVITY
-Rights Holder will not grant any other producer rights in [TERRITORY] during the option period.
-
-6. EXPIRATION
-If not exercised within the option period, all rights revert to Rights Holder.
-
-Rights Holder: _________________________ Date: _________
-Producer: _________________________ Date: _________`
-  },
-  {
-    title: 'Co-Production Agreement', tag: 'Popular', icon: 'handshake', color: 'brand-yellow',
-    desc: 'Framework for joint productions between two or more producers across different territories.',
-    content: `CO-PRODUCTION AGREEMENT
-
-This Agreement is entered into as of [DATE] between:
-CO-PRODUCER A: [Name/Company], [Country]
-CO-PRODUCER B: [Name/Company], [Country]
-PRODUCTION: "[SHOW TITLE]"
-
-1. FINANCIAL CONTRIBUTIONS
-Co-Producer A: [X] pct = EUR [AMOUNT]
-Co-Producer B: [X] pct = EUR [AMOUNT]
-Total Budget: EUR [TOTAL AMOUNT]
-
-2. REVENUE SHARING (after all production costs)
-Co-Producer A: [X] pct | Co-Producer B: [X] pct
-
-3. CREATIVE RESPONSIBILITIES
-Co-Producer A: [e.g., artistic direction, casting, script]
-Co-Producer B: [e.g., venue, local marketing, technical]
-
-4. TERRITORIES
-Co-Producer A: [TERRITORY A] | Co-Producer B: [TERRITORY B]
-Joint decisions required for all other territories.
-
-5. CREDITS
-All materials: "A co-production by [COMPANY A] and [COMPANY B]"
-Equal and simultaneous billing.
-
-6. DECISION MAKING
-Major decisions require written consent of both parties.
-
-7. DISPUTE RESOLUTION
-Good faith negotiation → Mediation → ICC Arbitration.
-
-Co-Producer A: _________________________ Date: _________
-Co-Producer B: _________________________ Date: _________`
-  },
-  {
-    title: 'Translation Rights Agreement', tag: 'Useful', icon: 'translate', color: 'brand-cyan',
-    desc: 'Covers the rights to translate and adapt a script into another language for local production.',
-    content: `TRANSLATION RIGHTS AGREEMENT
-
-Made as of [DATE] between:
-RIGHTS HOLDER: [Name/Company]
-PRODUCER: [Name/Company]
-ORIGINAL WORK: "[ORIGINAL TITLE]" by [AUTHOR] in [ORIGINAL LANGUAGE]
-
-1. GRANT OF RIGHTS
-Rights Holder grants Producer the right to commission and use a [TARGET LANGUAGE] translation for theatrical production in [TERRITORY].
-
-2. TRANSLATION
-Translator: [NAME] (approved by Rights Holder)
-Translator fee: EUR [AMOUNT]
-
-3. OWNERSHIP
-Translation jointly owned by both parties.
-Neither may use it without the other's written consent.
-
-4. FINANCIAL TERMS
-Translation royalty: [X] pct of gross box office
-Translator royalty: [X] pct (included or additional)
-
-5. QUALITY APPROVAL
-Rights Holder may review and approve final translation before production.
-
-6. CREDITS
-"[ORIGINAL TITLE] by [ORIGINAL AUTHOR]"
-"[TARGET LANGUAGE] translation by [TRANSLATOR NAME]"
-
-7. REVERSION
-If not produced within [NUMBER] months, translation rights revert to Rights Holder.
-
-Rights Holder: _________________________ Date: _________
-Producer: _________________________ Date: _________`
-  },
-  {
-    title: 'Touring Rights Agreement', tag: 'Useful', icon: 'tour', color: 'brand-yellow',
-    desc: 'Specific terms for productions that will tour across multiple venues or territories.',
-    content: `TOURING RIGHTS AGREEMENT
-
-Made as of [DATE] between:
-RIGHTS HOLDER: [Name/Company]
-TOURING PRODUCER: [Name/Company]
-WORK: "[SHOW TITLE]"
-
-1. APPROVED TOUR VENUES
-1. [VENUE/CITY], [COUNTRY] — [FROM] to [TO]
-2. [VENUE/CITY], [COUNTRY] — [FROM] to [TO]
-3. [VENUE/CITY], [COUNTRY] — [FROM] to [TO]
-Additional venues require written approval.
-
-2. FINANCIAL TERMS
-Royalty: [X] pct of gross box office per venue
-Minimum per venue: EUR [AMOUNT]
-Settlement: Within 14 days after final performance at each venue.
-
-3. PRODUCTION STANDARDS
-- Maintain artistic standards of the approved production
-- No principal cast substitution without written approval
-
-4. INSURANCE
-Comprehensive general liability: min EUR [AMOUNT] per occurrence.
-Rights Holder named as additional insured.
-
-5. REPORTING
-Box office reports due within 7 days of final performance at each venue.
-
-Rights Holder: _________________________ Date: _________
-Touring Producer: _________________________ Date: _________`
-  },
-  {
-    title: 'Letter of Intent (LOI)', tag: 'First Step', icon: 'mail', color: 'brand-pink',
-    desc: 'Non-binding document to initiate formal negotiations — signals serious interest before full contract.',
-    content: `LETTER OF INTENT
-
-[DATE]
-
-To: [RIGHTS HOLDER NAME]
-From: [PRODUCER NAME / COMPANY]
-Re: Expression of Interest — "[SHOW TITLE]"
-
-Dear [RIGHTS HOLDER NAME],
-
-[PRODUCER COMPANY] ("Producer") expresses formal interest in licensing "[SHOW TITLE]" by [AUTHOR].
-
-PROPOSED TERMS:
-Territory: [COUNTRY/REGION] | Language: [LANGUAGE]
-Planned Premiere: [APPROXIMATE DATE]
-Estimated Performances: [NUMBER]
-Proposed Venue: [VENUE]
-
-Financial Proposal:
-- Royalty: [X] pct of gross box office
-- Advance: EUR [AMOUNT]
-- Minimum guarantee: EUR [AMOUNT] per performance
-
-Producer Background:
-[BRIEF DESCRIPTION OF COMPANY AND TRACK RECORD]
-
-NON-BINDING NATURE:
-This LOI is a non-binding expression of intent. Neither party is legally obligated until a formal agreement is signed.
-
-NEXT STEPS: We propose a call on [DATE] to discuss terms.
-
-Sincerely,
-[PRODUCER NAME] | [TITLE] | [COMPANY] | [EMAIL] | [PHONE]`
-  },
-]
-
-const downloadContract = (title: string, content: string) => {
-  const element = document.createElement('a')
-  const file = new Blob([content], { type: 'text/plain' })
-  element.href = URL.createObjectURL(file)
-  element.download = title.replace(/[^a-z0-9]/gi, '_') + '_HAHAHUB_Template.txt'
-  document.body.appendChild(element)
-  element.click()
-  document.body.removeChild(element)
-}
-
-
 const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogout, user, onToggleFavorite, shows, onDeleteShow, onUpdateShow }) => {
   const [manageShow, setManageShow] = useState<Show | null>(null);
   const [editForm, setEditForm] = useState<Partial<Show>>({});
@@ -275,13 +34,7 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
   const [isSaving, setIsSaving] = useState(false);
   const [activeTab, setActiveTab] = useState<'studio' | 'assets' | 'profile'>('studio');
   const [studioTab, setStudioTab] = useState<'pipeline' | 'royalties' | 'incoming' | 'analytics' | 'contracts' | 'calculator' | 'contacts'>('pipeline');
-  const [analyticsData, setAnalyticsData] = useState<any[]>([]);
   const [myStats, setMyStats] = useState({ views: 0, likes: 0, inquiries: 0 });
-  const [catalogAvg, setCatalogAvg] = useState({ views: 0, likes: 0, inquiries: 0 });
-  const [shortlistCounts, setShortlistCounts] = useState<Record<string, number>>({});
-  const [inquiryStatuses, setInquiryStatuses] = useState<Record<string, string>>({});
-  const [inquiryNotes, setInquiryNotes] = useState<Record<string, string>>({});
-  const [editingNote, setEditingNote] = useState<string | null>(null);
   const [profileForm, setProfileForm] = useState({ bio: '', website: '', location_city: '', festivals: '', avatar_url: '' });
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileSaved, setProfileSaved] = useState(false);
@@ -290,43 +43,7 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
   const [passwordSaving, setPasswordSaving] = useState(false);
   const [passwordMsg, setPasswordMsg] = useState('');
   const [saveSuccess, setSaveSuccess] = useState(false);
-  const [realStats, setRealStats] = useState({ totalViews: 0, totalInquiries: 0, totalLikes: 0 });
   const [inquiries, setInquiries] = useState<any[]>([]);
-  const verifyKey = `hh_verify_requested_${(user as any)?.id || ''}`;
-  const [verifyRequested, setVerifyRequested] = useState<boolean>(() => {
-    try { return localStorage.getItem(verifyKey) === '1'; } catch { return false; }
-  });
-  const [verifySending, setVerifySending] = useState(false);
-  const requestVerification = async () => {
-    if (!user) return;
-    setVerifySending(true);
-    try {
-      const res = await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          type: 'feedback',
-          to: 'info@hahahub.art',
-          data: {
-            feedbackType: 'verify',
-            message: `${user.name} (${user.email}) asks to be verified.\nShows listed: ${userUploads.length}\nProfile: https://hahahub.art/#producer`,
-            url: window.location.href,
-            ts: new Date().toISOString(),
-          },
-        }),
-      });
-      const json = await res.json();
-      if (json.success) {
-        setVerifyRequested(true);
-        try { localStorage.setItem(verifyKey, '1'); } catch { /* ignore */ }
-      } else {
-        alert('Could not send the request. Please email info@hahahub.art.');
-      }
-    } catch {
-      alert('Could not send the request. Please email info@hahahub.art.');
-    }
-    setVerifySending(false);
-  };
   const welcomeKey = `hh_welcome_dismissed_${(user as any)?.id || ''}`;
   const [welcomeDismissed, setWelcomeDismissed] = useState<boolean>(() => {
     try { return localStorage.getItem(welcomeKey) === '1'; } catch { return false; }
@@ -335,108 +52,20 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
     setWelcomeDismissed(true);
     try { localStorage.setItem(welcomeKey, '1'); } catch { /* ignore */ }
   };
-  const [sentInquiries, setSentInquiries] = useState<any[]>([]);
-  const [laffRoyaltyReports, setLaffRoyaltyReports] = useState<any[]>([]);
-  const [laffIncomingReports, setLaffIncomingReports] = useState<any[]>([]);
-  const [laffNewReport, setLaffNewReport] = useState({ date: '', show: '', venue: '', tickets: '', price: '', royaltyPct: '', notes: '' });
-  const [laffReportSaved, setLaffReportSaved] = useState(false);
-  const [laffLicensedShows, setLaffLicensedShows] = useState<any[]>([]);
-  const [deals, setDeals] = useState<any[]>([]);
-  const [inquiryView, setInquiryView] = useState<'received' | 'sent'>('received');
-  const [replyingTo, setReplyingTo] = useState<string | null>(null);
   const [dealInquiry, setDealInquiry] = useState<any | null>(null);
   const [dealForm, setDealForm] = useState({ royalty_pct: '', years: '', territory: '', performances: '', notes: '', signed_date: new Date().toISOString().split('T')[0] });
   const [dealSaved, setDealSaved] = useState(false);
-  const [replyText, setReplyText] = useState('');
   const [tickledToast, setTickledToast] = useState<{show: boolean, showTitle: string}>({show: false, showTitle: ''});
-
-  // Royalty Calculator state
-  const [calcTicketPrice, setCalcTicketPrice] = useState(25);
-  const [calcSeats, setCalcSeats] = useState(200);
-  const [calcOccupancy, setCalcOccupancy] = useState(75);
-  const [calcPerformances, setCalcPerformances] = useState(10);
-  const [calcRoyalty, setCalcRoyalty] = useState(8);
-  const calcGrossPerShow = calcTicketPrice * calcSeats * (calcOccupancy / 100);
-  const calcTotalGross = calcGrossPerShow * calcPerformances;
-  const calcTotalRoyalty = calcTotalGross * (calcRoyalty / 100);
-  const calcROI = 99; // annual membership cost
-  const calcMultiplier = calcTotalRoyalty > 0 ? (calcTotalRoyalty / calcROI).toFixed(1) : '0';
 
   useEffect(() => {
     if (user?.id) {
       // Load everything in parallel
-      Promise.all([loadMyRealStats(), loadInquiries(), loadDeals(), loadLaffRoyalties()]);
-      // Load analytics for ROAR/Admin
-      if ((user as any)?.plan === 'roar' || (user as any)?.isAdmin) {
-        // My shows analytics
-        supabase.from('shows')
-          .select('id, title, views_count, likes_count, inquiries_count, location, genre, production_year, licensed_countries')
-          .eq('user_id', user.id)
-          .then(({ data }) => {
-            if (data && data.length > 0) setAnalyticsData(data);
-          });
-        // Catalog average for benchmarking
-        supabase.from('shows')
-          .select('views_count, likes_count, inquiries_count')
-          .then(({ data }) => {
-            if (data && data.length > 0) {
-              const avg = {
-                views: Math.round(data.reduce((s, x) => s + (x.views_count || 0), 0) / data.length),
-                likes: Math.round(data.reduce((s, x) => s + (x.likes_count || 0), 0) / data.length),
-                inquiries: Math.round(data.reduce((s, x) => s + (x.inquiries_count || 0), 0) / data.length),
-              };
-              setCatalogAvg(avg);
-            }
-          });
-        // Shortlist counts — how many producers favorited each show
-        supabase.from('profiles')
-          .select('favorites')
-          .then(({ data }) => {
-            if (data) {
-              const counts: Record<string, number> = {};
-              data.forEach((p: any) => {
-                (p.favorites || []).forEach((id: string) => {
-                  counts[id] = (counts[id] || 0) + 1;
-                });
-              });
-              setShortlistCounts(counts);
-            }
-          });
-      }
+      Promise.all([loadMyRealStats(), loadInquiries()]);
       supabase.from('profiles').select('bio, website, location_city, festivals, avatar_url').eq('id', user.id).maybeSingle().then(({ data }) => {
         if (data) setProfileForm({ bio: data.bio || '', website: data.website || '', location_city: data.location_city || '', festivals: data.festivals || '', avatar_url: data.avatar_url || '' });
       });
     }
   }, [user?.id]);
-
-  const loadLaffRoyalties = async () => {
-    if (!user?.id) return;
-    // My logged reports (as buyer)
-    const { data: myReports } = await supabase.from('royalty_reports')
-      .select('*').eq('buyer_id', user.id).order('date', { ascending: false });
-    if (myReports) setLaffRoyaltyReports(myReports);
-    // Incoming reports on my shows (as seller)
-    const myShowIds = shows.filter((s: any) => s.user_id === user.id).map((s: any) => s.id);
-    if (myShowIds.length > 0) {
-      const { data: incoming } = await supabase.from('royalty_reports')
-        .select('*').in('show_id', myShowIds).order('date', { ascending: false });
-      if (incoming) setLaffIncomingReports(incoming);
-    }
-    // Licensed shows from deals
-    const { data: deals } = await supabase.from('deals')
-      .select('show_title, royalty_pct, show_id').eq('buyer_email', user.email);
-    if (deals) setLaffLicensedShows(deals);
-  };
-
-  const loadDeals = async () => {
-    if (!user?.id) return;
-    const { data } = await supabase
-      .from('deals')
-      .select('*')
-      .eq('seller_id', user.id)
-      .order('created_at', { ascending: false });
-    if (data) setDeals(data);
-  };
 
   const loadMyRealStats = async () => {
     if (!user?.id) return;
@@ -448,7 +77,6 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
       const views = data.reduce((s, x) => s + (x.views_count || 0), 0);
       const likes = data.reduce((s, x) => s + (x.likes_count || 0), 0);
       const inquiries = data.reduce((s, x) => s + (x.inquiries_count || 0), 0);
-      setRealStats({ totalViews: views, totalInquiries: inquiries, totalLikes: likes });
       setMyStats({ views, likes, inquiries });
     }
   };
@@ -462,15 +90,6 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
       .order('created_at', { ascending: false })
       .limit(50);
 
-    // POSLANE — inquiries I sent (producer_id = me, type = sent)
-    const { data: sent } = await supabase
-      .from('inquiries')
-      .select('*')
-      .eq('producer_id', user?.id)
-      .eq('type', 'sent')
-      .order('created_at', { ascending: false })
-      .limit(20);
-    if (sent) setSentInquiries(sent);
     if (data) {
       setInquiries(data);
       const unread = data.filter((inq: any) => !inq.is_read);
@@ -504,26 +123,6 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
     }
   };
 
-  const markAsRead = async (inquiryId: string) => {
-    // Update status to 'read' when producer opens
-    // Optimistic update first — instant UI feedback
-    setInquiries(prev => prev.map(inq => inq.id === inquiryId ? { ...inq, is_read: true } : inq));
-    // Then persist to Supabase
-    await supabase.from('inquiries').update({ is_read: true }).eq('id', inquiryId);
-  };
-
-  const daysRemaining = useMemo(() => {
-    if (!user?.subscription?.expiryDate) return 365;
-    const expiry = new Date(user.subscription.expiryDate);
-    if (isNaN(expiry.getTime())) return 365;
-    return Math.max(0, Math.ceil((expiry.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)));
-  }, [user?.id]);
-
-  const subscriptionProgress = useMemo(() => {
-    const total = 365;
-    return ((total - Math.min(total, daysRemaining)) / total) * 100;
-  }, [daysRemaining]);
-
   if (!user) {
     return (
       <div className="min-h-screen bg-brand-black flex items-center justify-center">
@@ -533,13 +132,6 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
   }
 
   const userUploads = shows.filter((s: Show) => (s as any).user_id === user.id || user.uploadedShowIds?.includes(s.id));
-
-  const stats = [
-    { label: 'Assets Deployed', value: userUploads.length, icon: 'upload', color: 'brand-cyan' },
-    { label: 'Asset Views', value: realStats.totalViews.toLocaleString(), icon: 'visibility', color: 'brand-yellow' },
-    { label: 'Inquiry Rate', value: realStats.totalInquiries > 0 ? ((realStats.totalInquiries / (realStats.totalViews || 1)) * 100).toFixed(1) + '%' : '0%', icon: 'insights', color: 'brand-pink' },
-    { label: 'Active Favs', value: realStats.totalLikes.toLocaleString(), icon: 'favorite', color: 'white' },
-  ];
 
   const openManage = (show: Show) => {
     setManageShow(show);
@@ -685,7 +277,7 @@ const SubscriptionPage: React.FC<SubscriptionPageProps> = ({ onNavigate, onLogou
                         // Upload to Supabase Storage
                         const ext = file.name.split('.').pop();
                         const path = `production-photos/${manageShow.id}/photo_${i}_${Date.now()}.${ext}`;
-                        const { data: uploadData, error: uploadError } = await supabase.storage
+                        const { error: uploadError } = await supabase.storage
                           .from('show-images')
                           .upload(path, file, { upsert: false, cacheControl: '31536000' });
 

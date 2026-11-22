@@ -187,32 +187,6 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
     setUsers(prev => prev.filter(u => u.id !== id));
   };
 
-  const setPlan = async (userId: string, plan: string) => {
-    const isPaid = plan !== 'gigl';
-    const expiryStr = isPaid ? new Date(Date.now() + 365*24*60*60*1000).toISOString().split('T')[0] : null;
-    await supabase.from('profiles').update({ user_type: plan, is_paid: isPaid, subscription_expiry: expiryStr }).eq('id', userId);
-    setUsers(prev => prev.map(u => u.id === userId ? { ...u, user_type: plan, is_paid: isPaid, subscription_expiry: expiryStr } : u));
-    const u = users.find(x => x.id === userId);
-    if (u?.email && isPaid) {
-      try {
-        await fetch("https://jnilgukmyfukazwduuig.supabase.co/functions/v1/send-invite", {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            email: u.email, name: u.name,
-            note: `Your HahaHub membership has been upgraded to ${plan.toUpperCase()}. Log in to access your new features. Break a Laffing Leg. 🦵`,
-            duration: '1 Year', plan,
-          })
-        });
-        triggerMailLog(`Upgrade sent to ${u.name}`, `${u.email} upgraded to ${plan.toUpperCase()}`);
-      } catch(e) { console.error(e); }
-    }
-  };
-
-  const toggleVerified = async (id: string, current: boolean) => {
-    await supabase.from('profiles').update({ is_verified: !current }).eq('id', id);
-    setUsers(prev => prev.map(u => u.id === id ? { ...u, is_verified: !current } : u));
-  };
-
   const setTier = async (u: any, tier: Tier) => {
     const patch = { member_tier: tier, is_verified: tier !== 'member', is_founding: tier === 'founding' };
     const { error } = await supabase.from('profiles').update(patch).eq('id', u.id);
@@ -291,11 +265,6 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
     } catch (e) {
       alert((next ? 'Suspended' : 'Reactivated') + ', but the email did not send. Please write to ' + u.email + ' yourself.');
     }
-  };
-
-  const toggleFounding = async (id: string, current: boolean) => {
-    await supabase.from('profiles').update({ is_founding: !current }).eq('id', id);
-    setUsers(prev => prev.map(u => u.id === id ? { ...u, is_founding: !current } : u));
   };
 
   // Filtered + sorted invites

@@ -41,20 +41,6 @@ interface Msg {
   created_at: string;
 }
 
-interface RoyaltyReport {
-  id: string;
-  show_id: string;
-  show_title: string;
-  date: string;
-  venue: string;
-  tickets: number;
-  ticket_price: number;
-  gross: number;
-  royalty_amount: number;
-  buyer_id: string;
-  buyer_name: string;
-}
-
 const STATUSES: { key: DealStatus; label: string; dot: string; desc: string; bg: string }[] = [
   { key: 'new',           label: 'New',           dot: 'bg-brand-pink',   desc: 'Inquiry received',      bg: 'bg-brand-pink' },
   { key: 'contacted',     label: 'Contacted',     dot: 'bg-brand-cyan',   desc: 'You replied',           bg: 'bg-brand-cyan' },
@@ -64,7 +50,6 @@ const STATUSES: { key: DealStatus; label: string; dot: string; desc: string; bg:
   { key: 'completed',     label: 'Completed',     dot: 'bg-white/30',     desc: 'Deal closed',           bg: 'bg-white/20' },
 ];
 
-const fmt = (d?: string) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
 const fmtShort = (d?: string) => d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : '—';
 const fmtTime = (d?: string) => d ? new Date(d).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 const daysSince = (d?: string) => d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : 0;
@@ -74,7 +59,6 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
   const [viewMode, setViewMode] = useState<'shows' | 'list'>('shows');
   const [allTickled, setAllTickled] = useState<Deal[]>([]);
   const [allTickler, setAllTickler] = useState<Deal[]>([]);
-  const [royaltyReports, setRoyaltyReports] = useState<RoyaltyReport[]>([]);
   const [msgCounts, setMsgCounts] = useState<Record<string, number>>({});
   const [otherNames, setOtherNames] = useState<Record<string, string>>({});
   const [lastRead, setLastRead] = useState<Record<string, string>>(() => {
@@ -90,10 +74,8 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
   const [sendingFile, setSendingFile] = useState(false);
   const [fileToSend, setFileToSend] = useState<File | null>(null);
   const [showSignForm, setShowSignForm] = useState(false);
-  const [showRoyaltyForm, setShowRoyaltyForm] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [signForm, setSignForm] = useState({ signed_date: '', start_date: '', end_date: '', territory: '', royalty_pct: '', advance_amount: '' });
-  const [royaltyForm, setRoyaltyForm] = useState({ date: '', venue: '', tickets: '', ticket_price: '' });
   const msgsEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -141,10 +123,9 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
     if (!user?.id) return;
     setLoading(true);
 
-    const [t1, t2, rr] = await Promise.all([
+    const [t1, t2] = await Promise.all([
       supabase.from('inquiries').select('*').eq('producer_id', user.id).order('created_at', { ascending: false }),
       supabase.from('inquiries').select('*').eq('recipient_id', user.id).order('created_at', { ascending: false }),
-      supabase.from('royalty_reports').select('*').order('date', { ascending: false }),
     ]);
 
     const fixStatus = (d: Deal): Deal => (d.deal_status === 'royalties' ? { ...d, deal_status: 'signed' } : d);
@@ -153,7 +134,6 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
 
     setAllTickled(tickled);
     setAllTickler(tickler);
-    if (rr.data) setRoyaltyReports(rr.data as RoyaltyReport[]);
 
     // Load names for the other person in each deal
     // For TICKLED: other = from_name (buyer) - already in deal
@@ -199,7 +179,6 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
     if (activeDealId === deal.id) { setActiveDealId(null); setMsgs([]); return; }
     setActiveDealId(deal.id);
     setShowSignForm(false);
-    setShowRoyaltyForm(false);
     setShowDeleteConfirm(false);
     setMsgText('');
     setFileToSend(null);
@@ -296,14 +275,6 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
     showToast('Signed! Emails sent.');
   };
 
-  const addReport = async () => {
-    if (!activeDeal) return;
-    const gross = Number(royaltyForm.tickets) * Number(royaltyForm.ticket_price);
-    const royalty_amount = gross * (Number(activeDeal.royalty_pct || 0) / 100);
-    const { error } = await supabase.from('royalty_reports').insert({ show_id: activeDeal.show_id, show_title: activeDeal.show_title, date: royaltyForm.date, venue: royaltyForm.venue, tickets: Number(royaltyForm.tickets), ticket_price: Number(royaltyForm.ticket_price), gross, royalty_amount, buyer_id: user.id, buyer_name: user.name });
-    if (!error) { setRoyaltyForm({ date: '', venue: '', tickets: '', ticket_price: '' }); setShowRoyaltyForm(false); loadData(); showToast('Report saved!'); }
-  };
-
   const showGroups = deals.reduce((acc, deal) => {
     const key = deal.show_title || 'Unknown';
     if (!acc[key]) acc[key] = [];
@@ -311,8 +282,6 @@ const DealsPipelinePage: React.FC<Props> = ({ user, onNavigate }) => {
     return acc;
   }, {} as Record<string, Deal[]>);
 
-  const totalRoyalties = royaltyReports.reduce((s, r) => s + Number(r.royalty_amount), 0);
-  const reportsForDeal = activeDeal ? royaltyReports.filter(r => r.show_id === activeDeal.show_id) : [];
   const inp = "w-full bg-black border-2 border-white/20 p-2 text-white font-bold italic text-sm outline-none focus:border-brand-yellow";
 
   const DealRow = ({ deal }: { deal: Deal }) => {

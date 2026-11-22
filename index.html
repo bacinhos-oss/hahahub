@@ -114,7 +114,11 @@
         ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
       });
       gtag('js', new Date());
+      // Page views are sent by the app itself (src/lib/analytics.ts), because #pages are not counted by GA.
+      var hhInternal = null; try { hhInternal = localStorage.getItem('hh_internal'); } catch (e) {}
       gtag('config', 'G-SEPT0657QY', {
+        send_page_view: false,
+        traffic_type: hhInternal ? 'internal' : undefined,
         anonymize_ip: true,
         allow_google_signals: false,
         allow_ad_personalization_signals: false

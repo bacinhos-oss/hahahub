@@ -50,54 +50,6 @@ export const Badge: React.FC<BadgeProps> = ({ type, size = 'sm', showLabel = fal
 };
 
 // Avatar with badges overlay
-interface AvatarProps {
-  name: string;
-  url?: string;
-  size?: number;
-  badges?: Array<'verified' | 'founding' | 'roar' | 'laff' | 'active' | 'international'>;
-  onClick?: () => void;
-}
-
-export const Avatar: React.FC<AvatarProps> = ({ name, url, size = 44, badges = [], onClick }) => {
-  const hasBadge = badges.length > 0;
-  const primaryBadge = badges[0];
-  const borderColor = badges.includes('verified') ? '#19A596' :
-                      badges.includes('founding') ? '#FFC80E' : 'rgba(255,255,255,0.2)';
-
-  return (
-    <button
-      onClick={onClick}
-      disabled={!onClick}
-      className="relative flex-shrink-0 disabled:cursor-default"
-      style={{ width: size + 8, height: size + 8 }}
-    >
-      {/* Ring for verified/founding */}
-      {hasBadge && (
-        <div className="absolute inset-0 rounded-full" style={{ border: `3px solid ${borderColor}`, borderRadius: '50%' }} />
-      )}
-      {/* Avatar circle */}
-      <div
-        className="absolute rounded-full overflow-hidden flex items-center justify-center bg-brand-surface border-2 border-black"
-        style={{ width: size, height: size, top: 4, left: 4 }}
-      >
-        {url ? (
-          <img src={url} alt={name} className="w-full h-full object-cover" />
-        ) : (
-          <span className="font-black uppercase text-white/40" style={{ fontSize: size * 0.38 }}>
-            {name?.[0] || '?'}
-          </span>
-        )}
-      </div>
-      {/* Primary badge bottom right */}
-      {primaryBadge && (
-        <div className="absolute bottom-0 right-0">
-          <Badge type={primaryBadge} size="xs" />
-        </div>
-      )}
-    </button>
-  );
-};
-
 // Helper to get badges from profile data
 export const getProfileBadges = (profile: any, postCount = 0, countriesCount = 0): Array<'verified' | 'founding' | 'roar' | 'laff' | 'active' | 'international'> => {
   const badges: Array<'verified' | 'founding' | 'roar' | 'laff' | 'active' | 'international'> = [];

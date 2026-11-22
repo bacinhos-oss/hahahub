@@ -61,11 +61,9 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
   const [licensedShows, setLicensedShows] = useState<any[]>([]);
   const [newReport, setNewReport] = useState({ date: '', show: '', venue: '', tickets: '', price: '', royaltyPct: '', notes: '' });
   const [reportSaved, setReportSaved] = useState(false);
-  const [reportLoading, setReportLoading] = useState(false);
 
   // ANALYTICS STATE
   const [analyticsInquiries, setAnalyticsInquiries] = useState<any[]>([]);
-  const [analyticsDeals, setAnalyticsDeals] = useState<any[]>([]);
   const [showViews, setShowViews] = useState<any[]>([]);
 
   // CONTRACTS STATE
@@ -73,17 +71,9 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
   const [contractsLoading, setContractsLoading] = useState(false);
   const [showContractForm, setShowContractForm] = useState(false);
   const [docForm, setDocForm] = useState({ title:'', party:'', show:'', status:'signed', body:'' });
-  const [activeTemplate, setActiveTemplate] = useState<any | null>(null);
-  const [templateParams, setTemplateParams] = useState<any>({});
-  const [contractTemplates, setContractTemplates] = useState<any[]>([]);
-  const [showNewTemplateForm, setShowNewTemplateForm] = useState(false);
-  const [newTemplate, setNewTemplate] = useState({ title: '', type: 'custom', description: '', body: '' });
-  const [newContract, setNewContract] = useState({ title: '', show: '', show_id: '', party: '', type: 'licensing', status: 'draft', date: '', royalty_pct: '', territory: '', start_date: '', end_date: '', notes: '' });
-  const [editContractIdx, setEditContractIdx] = useState<number | null>(null);
   const [contractText, setContractText] = useState<string | null>(null);
   const [contractTextIdx, setContractTextIdx] = useState<string | null>(null);
 
-  // Stable contract editor component — prevents re-render focus loss
   // CALCULATOR STATE
   const [calc, setCalc] = useState({ performances: '20', ticketPrice: '25', seats: '200', occupancy: '80', royaltyPct: '10', actorFee: '200', actorCount: '5', techFee: '150', techCount: '3', otherFee: '0', otherCount: '0' });
 
@@ -100,11 +90,6 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
   // Save to localStorage on change
   useEffect(() => { save('logs', logs); }, [logs]);
 
-  // Load contract templates (shared - everyone sees them)
-  useEffect(() => {
-    supabase.from('contract_templates').select('*').order('is_default', { ascending: false }).order('created_at', { ascending: true })
-      .then(({ data }) => { if (data) setContractTemplates(data); });
-  }, []);
   useEffect(() => {
     if (!user?.id) return;
     setContactsLoading(true);
@@ -139,8 +124,6 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
   // Load buyer reports (my own logged performances)
   const loadRoyaltyData = async () => {
     if (!user?.id) return;
-    setReportLoading(true);
-    
     // Buyer view - reports I logged
     const { data: buyerData } = await supabase
       .from('royalty_reports')
@@ -159,12 +142,13 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
         .order('date', { ascending: false });
       if (sellerData) setSellerReports(sellerData);
     }
-    setReportLoading(false);
   };
 
+  // Run once per user and set of shows, not on every render.
+  const myShowKey = myShows.map((s: any) => s.id).join(',');
   useEffect(() => {
-    if (myShows.length > 0 || user?.id) loadRoyaltyData();
-  }, [myShows]);
+    if (user?.id) loadRoyaltyData();
+  }, [user?.id, myShowKey]);
 
   // Load analytics data
   useEffect(() => {
@@ -173,9 +157,6 @@ const ProducerStudio: React.FC<ProducerStudioProps> = ({ user, shows, initialTab
     // Inquiries na moje showe (TICKLED)
     supabase.from('inquiries').select('*').eq('producer_id', user.id).order('created_at', { ascending: false })
       .then(({ data }) => { if (data) setAnalyticsInquiries(data); });
-    // Inquiries ki sem jih jaz poslal (TICKLER)
-    supabase.from('inquiries').select('*').eq('recipient_id', user.id).order('created_at', { ascending: false })
-      .then(({ data }) => { if (data) setAnalyticsDeals(data); });
     // Timestamped views
     if (myShowIds.length > 0) {
       supabase.from('show_views').select('show_id, created_at').in('show_id', myShowIds)

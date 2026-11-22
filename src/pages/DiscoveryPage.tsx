@@ -1,6 +1,7 @@
 
 import { downloadShowStory } from '../lib/storyImage';
 import { supabase } from '../lib/supabase';
+import { track } from '../lib/analytics';
 import React, { useState, useMemo, useEffect } from 'react';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
@@ -8,7 +9,7 @@ import { Page, Show, User } from '../types';
 import Smile from '../components/Smile';
 import { ShowDossierSections } from '../components/ShowFields';
 import { SHOW_SECTIONS, PACKAGES_SECTION, PACKAGE_INFO, FP_ITEMS, rawValue, displayValue } from '../lib/showFields';
-import { Mascot, TierPill, getTier, isShownTier, isSampleShow, SampleRibbon, canSeeVerified, VerifiedLock } from '../components/Mascot';
+import { Mascot, TierPill, getTier, isShownTier, isSampleShow, SampleRibbon, canSeeVerified } from '../components/Mascot';
 
 
 interface DiscoveryPageProps {
@@ -53,16 +54,10 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
       ? shortlist.filter(id => id !== showId)
       : [...shortlist, showId];
     setShortlist(next);
+    if (!shortlist.includes(showId)) track('add_to_shortlist', { show_id: showId });
     localStorage.setItem('hahahub_shortlist', JSON.stringify(next));
   };
 
-  // "New this week" — show uploaded in last 7 days
-  const isNewThisWeek = (show: Show) => {
-    if (!(show as any).created_at) return false;
-    const created = new Date((show as any).created_at);
-    const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-    return created > weekAgo;
-  };
   
   const [filterGenre, setFilterGenre] = useState('All');
   const [filterCountry, setFilterCountry] = useState('All');
@@ -694,6 +689,7 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
                       attachment_url: attachmentUrl || null,
                       package_type: selectedPackage,
                     });
+                    if (!inquiryErr) track('generate_lead', { show_id: inquiryShow?.id, show_title: inquiryShow?.title, package_type: selectedPackage || '' });
                     if (inquiryErr) {
                       console.error('Inquiry save error:', inquiryErr);
                       alert('❌ Something went wrong saving your inquiry. It may not reach the producer. Please try again, or email info@hahahub.art for help.');
@@ -755,48 +751,21 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
     const col = W - margin * 2;
     let y = 0;
 
-    const addPage = () => { doc.addPage(); y = 0; };
-    const checkY = (needed: number) => { if (y + needed > H - 20) addPage(); };
 
     // Helpers
     const black = () => doc.setTextColor(5, 5, 5);
     const white = () => doc.setTextColor(255, 255, 255);
     const yellow = () => doc.setTextColor(255, 200, 14);
-    const pink = () => doc.setTextColor(239, 73, 134);
     const cyan = () => doc.setTextColor(25, 165, 150);
     const gray = () => doc.setTextColor(150, 150, 150);
 
     const fillBlack = () => doc.setFillColor(5, 5, 5);
-    const fillSurface = () => doc.setFillColor(18, 18, 18);
     const fillYellow = () => doc.setFillColor(255, 200, 14);
     const fillPink = () => doc.setFillColor(239, 73, 134);
-    const fillCyan = () => doc.setFillColor(25, 165, 150);
 
     const label = (text: string, x: number, yy: number, color: () => void = gray) => {
       color(); doc.setFontSize(6); doc.setFont('helvetica', 'bold');
       doc.text(text.toUpperCase(), x, yy);
-    };
-    const value = (text: string, x: number, yy: number, size = 10, color: () => void = black) => {
-      color(); doc.setFontSize(size); doc.setFont('helvetica', 'bold');
-      doc.text(String(text || '—'), x, yy);
-    };
-    const sectionTitle = (text: string, num: string) => {
-      checkY(16);
-      fillYellow(); doc.rect(margin, y, 2, 8, 'F');
-      black(); doc.setFontSize(8); doc.setFont('helvetica', 'bold');
-      doc.text(num, margin + 5, y + 5.5);
-      doc.setFontSize(13); doc.setFont('helvetica', 'bold');
-      doc.text(text.toUpperCase(), margin + 16, y + 5.5);
-      y += 12;
-    };
-    const statBox = (lbl: string, val: string, x: number, yy: number, w: number, h = 14) => {
-      fillSurface(); doc.rect(x, yy, w, h, 'F');
-      label(lbl, x + 3, yy + 5);
-      value(val, x + 3, yy + 11, 9);
-    };
-    const divider = () => {
-      doc.setDrawColor(40, 40, 40); doc.setLineWidth(0.3);
-      doc.line(margin, y, W - margin, y); y += 6;
     };
 
     // ─── COVER ───────────────────────────────────────────────────────────────
@@ -949,6 +918,7 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
     }
 
     doc.save(`${(show.title).replace(/\s+/g, '_')}_Dossier_HahaHub.pdf`);
+    track('download_dossier', { show_id: show.id, show_title: show.title });
   };
 
   return (

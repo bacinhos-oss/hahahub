@@ -1,16 +1,10 @@
 export type Page = 'landing' | 'discovery' | 'admin' | 'login' | 'subscription' | 'about' | 'privacy' | 'terms' | 'upload' | 'pricing' | 'faq' | 'producer' | 'wire';
 
-export type InvitationDuration = '7 Days' | '1 Month' | '1 Year' | 'Lifetime';
 export interface SubscriptionInfo {
   type: 'Free' | 'Quarterly' | 'Annual';
   expiryDate?: string;
   status: 'Active' | 'Expired' | 'Pending';
   discounts: string[];
-}
-export interface Invitation {
-  id: string; recipient: string; email: string; duration: InvitationDuration;
-  sentDate: string; status: 'live' | 'pending' | 'expired'; note?: string;
-  generatedUsername: string; generatedPassword: string;
 }
 export interface Show {
   id: string;

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
-import { Avatar, Badge, getProfileBadges } from '../components/Badge';
+import { Badge, getProfileBadges } from '../components/Badge';
 import { Page, User, Show } from '../types';
 import { supabase } from '../lib/supabase';
 import { Mascot, TierPill, TIERS, getTier, isShownTier } from '../components/Mascot';
