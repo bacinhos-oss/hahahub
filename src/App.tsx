@@ -1,5 +1,5 @@
 import { mapShow } from './lib/mapShow';
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { supabase } from './lib/supabase'
 import { Page, User, Show } from './types'
 import LandingPage from './pages/LandingPage'
@@ -52,6 +52,8 @@ const App: React.FC = () => {
     trackPage(currentPage)
   }, [currentPage])
   const [loading, setLoading] = useState(true)
+  // A show opened from a direct link (/show/<id>) is counted once the user and shows are loaded.
+  const directViewId = useRef<string | null>(null)
   const [suspendedNotice, setSuspendedNotice] = useState(false)
 
   // My Hub tells us when the member changes their profile photo, so the navigation updates at once.
@@ -66,6 +68,7 @@ const App: React.FC = () => {
     const showMatch = window.location.pathname.match(/^\/show\/([A-Za-z0-9-]+)/)
     if (showMatch) {
       setCurrentShowId(showMatch[1])
+      directViewId.current = showMatch[1]
       setCurrentPageRaw('discovery')
       window.history.replaceState(null, '', '/#discovery')
     }
@@ -272,6 +275,13 @@ const App: React.FC = () => {
     }
   }
 
+  useEffect(() => {
+    if (loading || !directViewId.current || shows.length === 0) return
+    const id = directViewId.current
+    directViewId.current = null
+    handleUpdateStats(id, 'view')
+  }, [loading, shows.length])
+
   if (loading) return (
     <div className="min-h-screen bg-brand-black flex items-center justify-center">
       <Smile height={96} className="animate-pulse" />
@@ -346,7 +356,7 @@ const App: React.FC = () => {
       case 'terms': return <TermsPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} />
       case 'upload': return <UploadPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} onUpload={handleUpload} userShowCount={shows.filter(s => (s as any).user_id === currentUser?.id).length} />
       case 'faq': return <FAQPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} />
-      case 'wire': return <LaffWirePage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} onViewProducer={(id) => { setCurrentProducerId(id); setCurrentPage('producer'); }} shows={shows} onViewShow={(id) => { setCurrentShowId(id); setCurrentPage('discovery'); }} />
+      case 'wire': return <LaffWirePage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} onViewProducer={(id) => { setCurrentProducerId(id); setCurrentPage('producer'); }} shows={shows} onViewShow={(id) => { handleUpdateStats(id, 'view'); setCurrentShowId(id); setCurrentPage('discovery'); }} />
       case 'producer': return <ProducerPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} producerId={currentProducerId} shows={shows} onUpdateStats={handleUpdateStats} onViewShow={(id) => { setCurrentShowId(id); setCurrentPage('discovery'); }} />
       default: return <NotFoundPage onNavigate={(p) => setCurrentPage(p)} />
     }
