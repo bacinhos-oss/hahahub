@@ -44,6 +44,8 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
     if (hash === 'signup') { setIsNew(true); setFromInviteLink(true) }
     // "Request membership" buttons open the request tab directly
     try { if (sessionStorage.getItem('hh_request')) { sessionStorage.removeItem('hh_request'); setIsNew(true) } } catch { /* private mode */ }
+    // "Have an invitation code?" on the landing page: put the cursor in the code field
+    try { if (sessionStorage.getItem('hh_focus_code')) { sessionStorage.removeItem('hh_focus_code'); setTimeout(() => document.getElementById('invite-code')?.focus(), 150) } } catch { /* private mode */ }
     // Code from a member's invitation link
     try { const c = sessionStorage.getItem('hh_invite_code'); if (c) { sessionStorage.removeItem('hh_invite_code'); setInviteCode(c) } } catch { /* private mode */ }
   }, [])
@@ -321,7 +323,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
           {isNew && !adminMode && !fromInviteLink && (
             <div>
               <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Invitation code <span className="normal-case tracking-normal text-gray-400">(if a member invited you)</span></label>
-              <input type="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} className={`w-full border-4 border-black px-4 py-4 font-bold tracking-widest outline-none focus:border-brand-cyan transition-all ${inviteCode ? 'bg-brand-yellow/20' : 'bg-gray-100'}`} placeholder="HAHA-XXXX-XXXX" />
+              <input id="invite-code" type="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} className={`w-full border-4 border-black px-4 py-4 font-bold tracking-widest outline-none focus:border-brand-cyan transition-all ${inviteCode ? 'bg-brand-yellow/20' : 'bg-gray-100'}`} placeholder="HAHA-XXXX-XXXX" />
               {inviteCode && <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 italic mt-2">With a valid code you are in straight away.</p>}
             </div>
           )}
