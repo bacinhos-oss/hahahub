@@ -19,7 +19,6 @@ const PILLARS = [
 ];
 
 const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
-  const open = () => onNavigate('discovery');
   const join = () => onNavigate('login');
 
   const navLink = (label: string, page: Page) => (
@@ -38,8 +37,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               <Logo idle height={44} className="hidden md:block" />
             </button>
             <nav className="hidden md:flex items-center gap-8">
-              {navLink('Catalog', 'discovery')}
-              {navLink('Mission', 'about')}
               {navLink('FAQ', 'faq')}
             </nav>
           </div>
@@ -80,9 +77,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <div className="flex flex-col sm:flex-row gap-3">
               <button onClick={join} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
                 Request membership
-              </button>
-              <button onClick={open} className="bg-white/10 text-white font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic backdrop-blur hover:bg-white/20 transition-colors">
-                The catalog
               </button>
             </div>
             <p className="mt-8 text-xs font-bold uppercase tracking-widest text-white/40">

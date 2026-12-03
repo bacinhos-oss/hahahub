@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { supabase } from '../lib/supabase';
 import { Page } from '../types';
 import { Logo } from './Logo';
 import { SpectrumBar } from './SpectrumBar';
@@ -11,6 +12,11 @@ interface FooterProps {
 }
 
 const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
+  // Members only: the catalog and Mission links show only to signed-in members
+  const [member, setMember] = useState(false);
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setMember(!!data.session)).catch(() => {});
+  }, []);
   return (
     <footer className="bg-brand-black mt-auto">
       <SpectrumBar height={8} />
@@ -32,10 +38,10 @@ const Footer: React.FC<FooterProps> = ({ onNavigate }) => {
                 Platform
               </h4>
               <div className="flex flex-col gap-3">
-                <button onClick={() => onNavigate('discovery')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">The Laff Exchange</button>
-                <button onClick={() => onNavigate('about')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">Mission</button>
+                {member && <button onClick={() => onNavigate('discovery')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">The Laff Exchange</button>}
+                {member && <button onClick={() => onNavigate('about')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">Mission</button>}
                 <button onClick={() => onNavigate('faq')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">FAQ</button>
-                <button onClick={() => onNavigate('login')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">Sign In</button>
+                {!member && <button onClick={() => onNavigate('login')} className="text-left text-xs font-bold italic text-white/60 hover:text-spectrumLight-pink transition-colors">Sign In</button>}
               </div>
             </div>
 

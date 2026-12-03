@@ -69,9 +69,9 @@ const Navigation: React.FC<NavigationProps> = ({ activePage, onNavigate, onLogou
 
         {/* DESKTOP NAV */}
         <nav className="hidden lg:flex items-center gap-10 italic">
-          {navBtn('discovery', 'CATALOG', 'yellow')}
+          {user && navBtn('discovery', 'CATALOG', 'yellow')}
           {user && navBtn('wire', 'LAFFWIRE', 'pink')}
-          {navBtn('about', 'MISSION', 'blue')}
+          {user && navBtn('about', 'MISSION', 'blue')}
           {!user && navBtn('faq', 'FAQ', 'purple')}
           {user && navBtn('subscription', 'MY HUB', 'green')}
           {user && navBtn('upload', 'SHOWLOAD', 'cyan')}
@@ -129,9 +129,9 @@ const Navigation: React.FC<NavigationProps> = ({ activePage, onNavigate, onLogou
             </button>
           )}
           <div className="flex flex-col gap-6">
-            {mobileBtn('discovery', 'CATALOG', 'yellow')}
+            {user && mobileBtn('discovery', 'CATALOG', 'yellow')}
             {user && mobileBtn('wire', 'LAFFWIRE', 'pink')}
-            {mobileBtn('about', 'MISSION', 'blue')}
+            {user && mobileBtn('about', 'MISSION', 'blue')}
             {!user && mobileBtn('faq', 'FAQ', 'purple')}
             {user && mobileBtn('subscription', 'MY HUB', 'green')}
             {user && mobileBtn('upload', 'SHOWLOAD', 'cyan')}
