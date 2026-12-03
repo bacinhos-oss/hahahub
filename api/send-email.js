@@ -10,6 +10,10 @@ const FOOT = 'HahaHub &mdash; The Laff Exchange · International Comedy Theatre 
 const card = (label, value, accent) => `<tr><td style="padding-bottom:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#111111" style="background:#111111;border:1px solid #2a2a2a;border-left:4px solid ${accent};"><tr><td style="padding:16px 20px;"><div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#777777;padding-bottom:6px;">${label}</div><div style="font-size:18px;font-weight:900;color:#ffffff;line-height:1.4;">${value}</div></td></tr></table></td></tr>`;
 const quote = (label, text, accent) => `<tr><td style="padding-bottom:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#111111" style="background:#111111;border:1px solid #2a2a2a;border-left:4px solid ${accent};"><tr><td style="padding:16px 20px;"><div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#777777;padding-bottom:8px;">${label}</div><div style="font-size:15px;font-style:italic;color:#dddddd;line-height:1.6;">${String(text).replace(/\n/g, '<br>')}</div></td></tr></table></td></tr>`;
 const rows = (list, accent) => `<tr><td style="padding-bottom:12px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#111111" style="background:#111111;border:1px solid #2a2a2a;border-left:4px solid ${accent};">${list.filter(r => r[1]).map(r => `<tr><td style="padding:10px 20px;font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#777777;border-bottom:1px solid #1e1e1e;" width="40%">${r[0]}</td><td style="padding:10px 20px;font-size:15px;font-weight:700;color:#ffffff;border-bottom:1px solid #1e1e1e;">${r[1]}</td></tr>`).join('')}</table></td></tr>`;
+// Two personal invitation codes, each with its own link (one colleague per code)
+const inviteBlock = (codes) => `<tr><td style="padding:8px 0 12px;"><div style="font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#FFC80E;padding-bottom:6px;">Your ${codes.length} invitations</div><div style="font-size:14px;font-style:italic;color:#bbbbbb;line-height:1.5;padding-bottom:12px;">HahaHub is members only. Give each code to one colleague, any way you like. They go to hahahub.art, click Request membership and enter the code: they are in straight away. Each code works once.</div></td></tr>`
+  + codes.map((c) => `<tr><td style="padding-bottom:10px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#111111" style="background:#111111;border:1px solid #2a2a2a;border-left:4px solid #FFC80E;"><tr><td style="padding:14px 20px;font-size:20px;font-weight:900;letter-spacing:3px;color:#ffffff;font-family:monospace;">${c}</td></tr></table></td></tr>`).join('');
+
 function mail({ badge, badgeColor = '#FFC80E', badgeText = '#000000', title, intro, body = '', cta, note }) {
   return `<!DOCTYPE html>
 <html>
@@ -608,23 +612,24 @@ const templates = {
       note: 'Questions? Just reply to this email.',
     }),
   }),
-  application_new: ({ name, email, role, company, country, website, note }) => ({
-    subject: `New membership request: ${name || email}`,
+  application_new: ({ name, email, role, company, country, website, note, inviteCode }) => ({
+    subject: inviteCode ? `New member via invitation: ${name || email}` : `New membership request: ${name || email}`,
     html: mail({
-      badge: 'New request', badgeColor: '#EF4986', badgeText: '#ffffff',
+      badge: inviteCode ? 'Joined with an invitation' : 'New request', badgeColor: inviteCode ? '#19A596' : '#EF4986', badgeText: '#ffffff',
       title: name || 'New request',
-      intro: 'Someone wants to join HahaHub.',
-      body: rows([['Email', email], ['Role', role], ['Company / theatre', company], ['Country', country], ['Website', website]], '#EF4986') + (note ? quote('Why HahaHub', note, '#19A596') : ''),
+      intro: inviteCode ? 'A member invited them, so they are already in. You can see who invited them in Admin.' : 'Someone wants to join HahaHub.',
+      body: rows([['Email', email], ['Role', role], ['Company / theatre', company], ['Country', country], ['Website', website], ['Invitation code', inviteCode]], '#EF4986') + (note ? quote('Why HahaHub', note, '#19A596') : ''),
       cta: { href: 'https://www.hahahub.art/#admin', label: 'Review in Admin' },
     }),
   }),
-  application_approved: ({ name }) => ({
+  application_approved: ({ name, codes }) => ({
     subject: "You're in. Welcome to HahaHub.art",
     html: mail({
       badge: 'Approved',
       title: `Welcome${name ? ', ' + name : ''}.`,
       intro: 'Your membership request has been approved. The full catalog, LaffWire and your own My Hub are now open to you.',
-      body: quote('How to get in', 'Log in with the email and password you chose when you applied. Forgot the password? Use "Forgot password?" on the log-in page.', '#19A596'),
+      body: quote('How to get in', 'Log in with the email and password you chose when you applied. Forgot the password? Use "Forgot password?" on the log-in page.', '#19A596')
+        + (Array.isArray(codes) && codes.length ? inviteBlock(codes) : ''),
       cta: { href: 'https://www.hahahub.art/#login', label: 'Log in' },
     }),
   }),
@@ -768,7 +773,8 @@ module.exports = async function handler(req, res) {
       from: FROM,
       to,
       ...(type === 'inquiry' && EMAIL_RE.test(String((data || {}).buyerEmail || '')) ? { reply_to: data.buyerEmail } : {}),
-      ...(type !== 'inquiry' && type !== 'inquiry_confirmation' ? { bcc: 'info@hahahub.art' } : {}),
+      // Copy to HahaHub of every email, tickles included (not the buyer's own confirmation)
+      ...(type !== 'inquiry_confirmation' ? { bcc: 'info@hahahub.art' } : {}),
       subject,
       html,
     });

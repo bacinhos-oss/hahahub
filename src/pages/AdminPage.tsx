@@ -112,7 +112,9 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
       seenOk = !lsErr;
       (ls || []).forEach((r: any) => { seen[r.id] = { last: r.last_sign_in_at, joined: r.created_at }; });
     } catch (e) { console.error(e); }
-    setUsers((data || []).filter((u: any) => !u.approval_status || u.approval_status === 'approved').map((u: any) => ({ ...u, last_seen: seenOk ? (seen[u.id]?.last || null) : undefined, joined_at: seen[u.id]?.joined || null })));
+    const nameById: Record<string, string> = {};
+    (data || []).forEach((u: any) => { nameById[u.id] = u.name || u.email || ''; });
+    setUsers((data || []).filter((u: any) => !u.approval_status || u.approval_status === 'approved').map((u: any) => ({ ...u, invited_by_name: u.invited_by ? (nameById[u.invited_by] || 'a member') : null, last_seen: seenOk ? (seen[u.id]?.last || null) : undefined, joined_at: seen[u.id]?.joined || null })));
     setLoadingUsers(false);
   };
 
@@ -356,6 +358,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
                     <div className="min-w-0 flex-1">
                       <p className="font-black uppercase italic text-white truncate">{u.name || '—'}{u.suspended && <span className="ml-2 align-middle text-[9px] not-italic px-2 py-0.5 bg-brand-pink text-white">Suspended</span>}</p>
                       <p className="text-white/30 text-xs italic truncate">{u.email}</p>
+                      {u.invited_by_name && <p className="text-brand-cyan text-[10px] font-black uppercase tracking-widest mt-0.5">Invited by {u.invited_by_name}{u.invite_code ? ` · ${u.invite_code}` : ''}</p>}
                       <div className="flex gap-3 mt-1 flex-wrap">
                         <span className="text-white/20 text-[9px]">{u.uploaded_show_ids?.length || 0} shows</span>
                         {u.last_seen !== undefined && <span className="text-white/30 text-[9px] italic" title={u.last_seen ? new Date(u.last_seen).toLocaleString('sl-SI') : ''}>Last active: <span className={activeColor(u.last_seen)}>{timeSince(u.last_seen)}</span></span>}

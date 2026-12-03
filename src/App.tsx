@@ -79,7 +79,15 @@ const App: React.FC = () => {
       setLoading(false)
       return
     }
-    if (hash === '#login' || hash === '#signup') {
+    if (hash.startsWith('#invite=')) {
+      // Invitation link from a member: open "Request membership" with the code filled in
+      try {
+        sessionStorage.setItem('hh_invite_code', decodeURIComponent(hash.slice(8)).toUpperCase())
+        sessionStorage.setItem('hh_request', '1')
+      } catch { /* private mode */ }
+      window.history.replaceState(null, '', '/#login')
+      setCurrentPageRaw('login')
+    } else if (hash === '#login' || hash === '#signup') {
       setCurrentPageRaw('login')
     } else {
       const hashPage = hash.substring(1)

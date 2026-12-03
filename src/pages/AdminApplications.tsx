@@ -46,17 +46,23 @@ const AdminApplications: React.FC<{ onPendingCount?: (n: number) => void }> = ({
   const decide = async (a: Application, next: Status) => {
     const who = a.name || a.email;
     const msg = next === 'approved'
-      ? `Approve ${who}?\n\nThey get a welcome email and can log in with the email and password they chose.`
+      ? `Approve ${who}?\n\nThey get a welcome email with their 2 invitation codes and can log in with the email and password they chose.`
       : `Decline ${who}?\n\nNo email is sent. They will see "not approved" if they try to log in. You can approve them later.`;
     if (!window.confirm(msg)) return;
     setBusy(a.id);
     const { error: e } = await supabase.from('profiles').update({ approval_status: next }).eq('id', a.id);
     if (e) { alert('Could not save: ' + e.message); setBusy(null); return; }
     if (next === 'approved' && a.email) {
+      // Their 2 personal invitation codes go into the welcome email
+      let codes: string[] = [];
+      try {
+        const { data: issued } = await supabase.rpc('hh_issue_codes', { p_member: a.id });
+        codes = (issued || []).filter((c: any) => !c.used_by).map((c: any) => c.code);
+      } catch (e) { console.error(e); }
       try {
         const res = await fetch('/api/send-email', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ type: 'application_approved', to: a.email, data: { name: a.name || '' } })
+          body: JSON.stringify({ type: 'application_approved', to: a.email, data: { name: a.name || '', codes } })
         });
         if (!res.ok) alert('Approved, but the email did not go out. Let them know yourself.');
       } catch { alert('Approved, but the email did not go out. Let them know yourself.'); }

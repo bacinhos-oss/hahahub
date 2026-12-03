@@ -31,6 +31,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
   const [website, setWebsite] = useState('')
   const [note, setNote] = useState('')
   const [requestSent, setRequestSent] = useState(false)
+  const [inviteCode, setInviteCode] = useState('')
 
 
   useEffect(() => {
@@ -43,6 +44,8 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
     if (hash === 'signup') { setIsNew(true); setFromInviteLink(true) }
     // "Request membership" buttons open the request tab directly
     try { if (sessionStorage.getItem('hh_request')) { sessionStorage.removeItem('hh_request'); setIsNew(true) } } catch { /* private mode */ }
+    // Code from a member's invitation link
+    try { const c = sessionStorage.getItem('hh_invite_code'); if (c) { sessionStorage.removeItem('hh_invite_code'); setInviteCode(c) } } catch { /* private mode */ }
   }, [])
 
   const handleForgotPassword = async () => {
@@ -79,6 +82,16 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
           return
         }
         const signupEmail = email.trim().toLowerCase()
+        // Invitation code from a member: check it before creating the account
+        const code = inviteCode.trim().toUpperCase()
+        if (code) {
+          const { data: ok } = await supabase.rpc('hh_check_invite', { p_code: code })
+          if (!ok) {
+            setError('This invitation code is not valid or has already been used. Check it, or leave the field empty to send a normal request.')
+            setLoading(false)
+            return
+          }
+        }
         // Dot-stripped form used ONLY to find a matching pending invite —
         // Gmail folds dots for delivery, so an invite sent to one variant
         // should still match a signup using another. The account itself is
@@ -110,6 +123,12 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
             setLoading(false)
             return
           }
+          // A member's invitation code: membership straight away
+          let viaCode = false
+          if (code) {
+            const { data: redeemed } = await supabase.rpc('hh_redeem_invite', { p_code: code })
+            viaCode = !!redeemed
+          }
           // Approved straight away (invited) or waiting for the admin? The database decides.
           const { data: fresh } = await supabase.from('profiles').select('approval_status').eq('id', data.user.id).maybeSingle()
           if (!isAdmin && fresh?.approval_status !== 'approved') {
@@ -126,6 +145,14 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
             setRequestSent(true)
             setLoading(false)
             return
+          }
+          if (viaCode) {
+            // Let the admin know who came in with an invitation
+            fetch('/api/send-email', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type: 'application_new', to: 'info@hahahub.art', data: { name: name.toUpperCase(), email: signupEmail, role, company: company.trim(), country: country.trim(), website: website.trim(), note: note.trim(), inviteCode: code } })
+            }).catch(() => {})
+            track('membership_via_invite', { role })
           }
           if (isPaid) {
             // Send founding welcome email — only to actual founding members,
@@ -272,8 +299,8 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
               <div className="flex items-center gap-3 bg-brand-yellow/20 border-2 border-brand-yellow p-3">
                 <span className="text-lg">🎭</span>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-600">Members only</p>
-                  <p className="text-xs font-black uppercase">Every request is reviewed by hand. Once approved, you log in with the email and password you set here.</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-600">{inviteCode ? "You're invited" : 'Members only'}</p>
+                  <p className="text-xs font-black uppercase">{inviteCode ? 'A member invited you. Fill in the form and choose your password: you are in straight away.' : 'Every request is reviewed by hand. Once approved, you log in with the email and password you set here.'}</p>
                 </div>
               </div>
             )}
@@ -289,6 +316,13 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
             <div>
               <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Name / Production Company</label>
               <input type="text" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all" placeholder="E.G. COMEDY STAGE NYC" />
+            </div>
+          )}
+          {isNew && !adminMode && !fromInviteLink && (
+            <div>
+              <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Invitation code <span className="normal-case tracking-normal text-gray-400">(if a member invited you)</span></label>
+              <input type="text" autoCapitalize="characters" autoComplete="off" spellCheck={false} value={inviteCode} onChange={e => setInviteCode(e.target.value.toUpperCase())} className={`w-full border-4 border-black px-4 py-4 font-bold tracking-widest outline-none focus:border-brand-cyan transition-all ${inviteCode ? 'bg-brand-yellow/20' : 'bg-gray-100'}`} placeholder="HAHA-XXXX-XXXX" />
+              {inviteCode && <p className="text-[10px] font-black uppercase tracking-widest text-gray-500 italic mt-2">With a valid code you are in straight away.</p>}
             </div>
           )}
           {isNew && !adminMode && !fromInviteLink && (
