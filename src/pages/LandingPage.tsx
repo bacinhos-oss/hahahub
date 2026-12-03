@@ -1,15 +1,14 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import Footer from '../components/Footer';
-import { Page, Show } from '../types';
+import { Page } from '../types';
 import { Logo } from '../components/Logo';
 import FloatingColors from '../components/FloatingColors'
 import { SpectrumBar } from '../components/SpectrumBar';
 import Smile from '../components/Smile';
-import { Mascot, TIERS, TIER_ORDER, isSampleShow, SampleRibbon } from '../components/Mascot';
+import { Mascot, TIERS, TIER_ORDER } from '../components/Mascot';
 
 interface LandingPageProps {
   onNavigate: (page: Page) => void;
-  shows: Show[];
 }
 
 const PILLARS = [
@@ -19,32 +18,7 @@ const PILLARS = [
   { icon: 'handshake', title: 'License', text: 'Agree the terms with the rights holder. The deal is between you and the producer.' },
 ];
 
-const Poster: React.FC<{ show: Show; onClick: () => void }> = ({ show, onClick }) => (
-  <button
-    onClick={onClick}
-    className="group relative flex-shrink-0 w-36 sm:w-44 md:w-52 aspect-[2/3] overflow-hidden bg-brand-surface snap-start text-left"
-  >
-    {isSampleShow(show) && <SampleRibbon />}
-    <img
-      src={show.imageUrl}
-      alt={(show as any).englishTitle || show.title}
-      loading="lazy"
-      className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-    />
-    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent opacity-90" />
-    <div className="absolute bottom-0 left-0 right-0 p-3">
-      <p className="text-[9px] font-bold uppercase tracking-widest text-white/60 mb-0.5">{show.genre}</p>
-      <h3 className="text-sm font-bold uppercase leading-tight text-white line-clamp-2">{(show as any).englishTitle || show.title}</h3>
-    </div>
-    <div className="absolute inset-0 ring-0 group-hover:ring-2 ring-inset ring-white/70 transition-all" />
-  </button>
-);
-
-const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, shows }) => {
-  const withImage = useMemo(() => shows.filter(s => s.imageUrl), [shows]);
-  const latest = withImage.slice(0, 12);
-
-  const languages = new Set(shows.map(s => s.language).filter(Boolean)).size;
+const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const open = () => onNavigate('discovery');
   const join = () => onNavigate('login');
 
@@ -105,37 +79,17 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, shows }) => {
             </p>
             <div className="flex flex-col sm:flex-row gap-3">
               <button onClick={join} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
-                Become a member
+                Request membership
               </button>
               <button onClick={open} className="bg-white/10 text-white font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic backdrop-blur hover:bg-white/20 transition-colors">
-                Browse the catalog
+                Take a peek
               </button>
             </div>
-            {shows.length > 0 && (
-              <p className="mt-8 text-xs font-bold uppercase tracking-widest text-white/40">
-                {shows.length} shows{languages > 1 ? ` · ${languages} languages` : ''} · Membership is free
-              </p>
-            )}
+            <p className="mt-8 text-xs font-bold uppercase tracking-widest text-white/40">
+              Members only · By approval
+            </p>
           </div>
         </section>
-
-        {/* POSTERS */}
-        {latest.length > 0 && (
-          <section className="pt-10 pb-16 relative overflow-hidden">
-            <style>{`
-              @keyframes ticker { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
-              .ticker-track { display: flex; gap: 16px; animation: ticker 40s linear infinite; width: max-content; }
-              .ticker-track:hover { animation-play-state: paused; }
-            `}</style>
-            <div className="px-4 md:px-12 max-w-[1500px] mx-auto flex items-baseline justify-between mb-4">
-              <h2 className="text-xl md:text-2xl font-black uppercase italic tracking-tight text-white">In the catalog</h2>
-              <button onClick={open} className="text-xs font-black uppercase italic tracking-widest text-white/50 hover:text-white transition-colors">See all →</button>
-            </div>
-            <div className="ticker-track">
-              {[...latest, ...latest].map((s, i) => <Poster key={i} show={s} onClick={open} />)}
-            </div>
-          </section>
-        )}
 
         {/* PILLARS */}
         <section className="max-w-[1500px] mx-auto px-4 md:px-12 py-16 md:py-24">
@@ -159,7 +113,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, shows }) => {
             <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-10">How it works</h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
               {[
-                { n: '1', c: 'text-brand-yellow', t: 'Become a member', d: 'Create your profile in two minutes. Membership is free.' },
+                { n: '1', c: 'text-brand-yellow', t: 'Request membership', d: 'Tell us who you are. Every member is approved by hand. Membership is free.' },
                 { n: '2', c: 'text-brand-pink', t: 'List or find a show', d: 'Upload your production, or browse titles by language, genre and cast size.' },
                 { n: '3', c: 'text-brand-cyan', t: 'Send an inquiry', d: 'Tickle the show you like. The producer gets your message and replies directly.' },
               ].map(st => (
@@ -174,7 +128,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, shows }) => {
             </div>
             <div className="mt-12">
               <button onClick={join} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
-                Become a member
+                Request membership
               </button>
             </div>
           </div>
@@ -211,7 +165,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate, shows }) => {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="border border-white/15 p-6 md:p-8">
                 <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan mb-2">Member</p>
-                <h3 className="text-xl font-black uppercase italic text-white mb-5">Become a member</h3>
+                <h3 className="text-xl font-black uppercase italic text-white mb-5">Once you are approved</h3>
                 <ul className="space-y-3 text-white/70 font-bold italic">
                   <li>Browse the catalog</li>
                   <li>Follow LaffWire</li>

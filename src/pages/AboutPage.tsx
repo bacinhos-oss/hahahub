@@ -1,13 +1,15 @@
 import React from 'react';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
-import { Page, User } from '../types';
+import { Page, User, Show } from '../types';
+import PosterTicker from '../components/PosterTicker';
 import Smile from '../components/Smile';
 
 interface AboutPageProps {
   onNavigate: (page: Page) => void;
   onLogout?: () => void;
   user?: User;
+  shows?: Show[];
 }
 
 const BELIEFS = [
@@ -34,7 +36,7 @@ const WAYS = [
     sub: 'and want it to play abroad',
     color: 'text-brand-pink',
     steps: [
-      'Become a member and list your show. The essentials take about five minutes.',
+      'Request membership. Once you are approved, list your show: the essentials take about five minutes.',
       'Producers abroad find it in the catalog and send you a tickle. You get an email.',
       'Reply from My Hub, agree on the terms and sign the licence directly with them.',
     ],
@@ -51,7 +53,7 @@ const WAYS = [
   },
 ];
 
-const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user }) => {
+const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user, shows = [] }) => {
   return (
     <div className="min-h-screen bg-brand-black flex flex-col overflow-x-hidden">
       <Navigation activePage="about" onNavigate={onNavigate} onLogout={onLogout} user={user} />
@@ -85,6 +87,11 @@ const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user }) => 
               We want to change that. The producer in Lisbon should be able to find the Prague hit in a minute, read it, watch it and call its producer the same day.
             </p>
           </section>
+
+          {/* SOME OF THEM ARE HERE (poster strip, no count: members only) */}
+          <div className="-mx-4 md:-mx-12">
+            <PosterTicker shows={shows} title="Some of them are already here" onOpen={() => onNavigate('discovery')} />
+          </div>
 
           {/* WHAT WE BELIEVE */}
           <section className="border-t border-white/10 pt-12">
@@ -141,12 +148,12 @@ const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user }) => 
             <div>
               <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-4">Membership</h2>
               <p className="text-white/60 font-bold italic leading-relaxed">
-                Membership is free. Every member can browse the catalog, send tickles and post on LaffWire. List your first show and you become a Verified Producer: you unlock scripts, creative teams, track records and the full Studio in My Hub.
+                Membership is free and by approval: every member is accepted by hand. Every member can browse the catalog, send tickles and post on LaffWire. List your first show and you become a Verified Producer: you unlock scripts, creative teams, track records and the full Studio in My Hub.
               </p>
               {!user && (
                 <button onClick={() => onNavigate('login')}
                   className="mt-6 bg-white text-black px-8 py-3 font-black uppercase italic text-sm border-2 border-black hover:bg-brand-yellow transition-colors">
-                  Become a member →
+                  Request membership →
                 </button>
               )}
             </div>

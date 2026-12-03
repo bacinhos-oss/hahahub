@@ -54,7 +54,7 @@ const App: React.FC = () => {
   const [loading, setLoading] = useState(true)
   // A show opened from a direct link (/show/<id>) is counted once the user and shows are loaded.
   const directViewId = useRef<string | null>(null)
-  const [suspendedNotice, setSuspendedNotice] = useState(false)
+  const [suspendedNotice, setSuspendedNotice] = useState<false | 'hold' | 'pending' | 'declined'>(false)
 
   // My Hub tells us when the member changes their profile photo, so the navigation updates at once.
   useEffect(() => {
@@ -154,10 +154,21 @@ const App: React.FC = () => {
     try {
       const { data } = await supabase.from('profiles').select('*').eq('id', userId).maybeSingle()
       const isAdmin = email === ADMIN_EMAIL
+      // Members only: a request that is not approved yet does not get in.
+      // On a fresh sign-up the log-in page signs out itself (after sending the request emails), so only act here on a page load.
+      if (!isAdmin && data?.approval_status && data.approval_status !== 'approved') {
+        setCurrentUser(null)
+        if (showNotice) {
+          setSuspendedNotice(data.approval_status === 'declined' ? 'declined' : 'pending')
+          await supabase.auth.signOut()
+        }
+        setLoading(false)
+        return
+      }
       if (data?.suspended && !isAdmin) {
         await supabase.auth.signOut()
         setCurrentUser(null)
-        if (showNotice) setSuspendedNotice(true)
+        if (showNotice) setSuspendedNotice('hold')
         setLoading(false)
         return
       }
@@ -342,7 +353,7 @@ const App: React.FC = () => {
     })()
 
     switch (effectivePage) {
-      case 'landing': return <LandingPage onNavigate={(p) => setCurrentPage(p)} shows={shows} />
+      case 'landing': return <LandingPage onNavigate={(p) => setCurrentPage(p)} />
       case 'discovery': return <DiscoveryPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} onToggleFavorite={handleToggleFavorite} onUpdateStats={handleUpdateStats} shows={shows} onViewProducer={(id) => setCurrentProducerId(id)} initialShowId={currentShowId} />
       case 'admin': return <AdminPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} shows={shows} onDeleteShow={(id) => setShows(prev => prev.filter(s => s.id !== id))} />
       case 'login': return <LoginPage 
@@ -351,7 +362,7 @@ const App: React.FC = () => {
         setCurrentUser={setCurrentUser} 
       />
       case 'subscription': return <SubscriptionPage onUpdateShow={handleUpdateShow} onNavigate={(p) => { if (p === 'producer' && currentUser?.id) { setCurrentProducerId(currentUser.id); } setCurrentPage(p); }} onLogout={handleLogout} user={currentUser || undefined} onToggleFavorite={handleToggleFavorite} shows={shows} onDeleteShow={(id) => setShows(prev => prev.filter(s => s.id !== id))} />
-      case 'about': return <AboutPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} />
+      case 'about': return <AboutPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} shows={shows} />
       case 'privacy': return <PrivacyPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} />
       case 'terms': return <TermsPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} />
       case 'upload': return <UploadPage onNavigate={(p) => setCurrentPage(p)} onLogout={handleLogout} user={currentUser || undefined} onUpload={handleUpload} userShowCount={shows.filter(s => (s as any).user_id === currentUser?.id).length} />
@@ -369,8 +380,12 @@ const App: React.FC = () => {
         <div className="fixed inset-0 z-[100] bg-brand-black/95 flex items-center justify-center px-4">
           <div className="max-w-md w-full border-2 border-brand-pink bg-brand-black p-8 text-center">
             <Smile height={72} className="mx-auto mb-6" />
-            <h2 className="text-2xl font-black uppercase italic text-white mb-3">Membership on hold</h2>
-            <p className="text-white/60 font-bold italic leading-relaxed mb-8">Your HahaHub.art membership is paused while we review it. Check your email, or write to info@hahahub.art.</p>
+            <h2 className="text-2xl font-black uppercase italic text-white mb-3">{suspendedNotice === 'pending' ? 'Request in review' : suspendedNotice === 'declined' ? 'Request not approved' : 'Membership on hold'}</h2>
+            <p className="text-white/60 font-bold italic leading-relaxed mb-8">{suspendedNotice === 'pending'
+              ? 'Every HahaHub.art member is approved by hand. You will get an email as soon as your request is approved.'
+              : suspendedNotice === 'declined'
+              ? 'Your membership request was not approved. Questions? Write to info@hahahub.art.'
+              : 'Your HahaHub.art membership is paused while we review it. Check your email, or write to info@hahahub.art.'}</p>
             <button onClick={() => { setSuspendedNotice(false); setCurrentPage('landing') }} className="bg-white text-black px-8 py-3 font-black uppercase italic text-sm hover:bg-brand-pink hover:text-white transition-colors">OK</button>
           </div>
         </div>

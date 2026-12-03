@@ -598,6 +598,36 @@ const templates = {
 </table>
 </body></html>`
   }),
+  application_received: ({ name }) => ({
+    subject: 'Your HahaHub membership request',
+    html: mail({
+      badge: 'Request received',
+      title: `Thanks${name ? ', ' + name : ''}.`,
+      intro: 'HahaHub.art is a members-only exchange for comedy theatre professionals. Every request is reviewed by hand.',
+      body: quote('What happens next', 'We usually reply within a few days. Once you are approved, you will get an email and can log in with the email and password you chose.', '#FFC80E'),
+      note: 'Questions? Just reply to this email.',
+    }),
+  }),
+  application_new: ({ name, email, role, company, country, website, note }) => ({
+    subject: `New membership request: ${name || email}`,
+    html: mail({
+      badge: 'New request', badgeColor: '#EF4986', badgeText: '#ffffff',
+      title: name || 'New request',
+      intro: 'Someone wants to join HahaHub.',
+      body: rows([['Email', email], ['Role', role], ['Company / theatre', company], ['Country', country], ['Website', website]], '#EF4986') + (note ? quote('Why HahaHub', note, '#19A596') : ''),
+      cta: { href: 'https://www.hahahub.art/#admin', label: 'Review in Admin' },
+    }),
+  }),
+  application_approved: ({ name }) => ({
+    subject: "You're in. Welcome to HahaHub.art",
+    html: mail({
+      badge: 'Approved',
+      title: `Welcome${name ? ', ' + name : ''}.`,
+      intro: 'Your membership request has been approved. The full catalog, LaffWire and your own My Hub are now open to you.',
+      body: quote('How to get in', 'Log in with the email and password you chose when you applied. Forgot the password? Use "Forgot password?" on the log-in page.', '#19A596'),
+      cta: { href: 'https://www.hahahub.art/#login', label: 'Log in' },
+    }),
+  }),
   membership_on_hold: ({ name }) => ({
     subject: `Your HahaHub.art membership is on hold`,
     html: `<!DOCTYPE html><html><head><meta charset="UTF-8"/></head>
@@ -661,8 +691,8 @@ const SUPABASE_URL = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL |
 // Public anon key (same one the website uses) is enough to verify a user's token
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpuaWxndWtteWZ1a2F6d2R1dWlnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzU2MTQ2MDksImV4cCI6MjA5MTE5MDYwOX0.KbwZf30tJMdEb_3Zie3UoGA-zJO4Z7zIf9sKYOggSyU';
 const ADMIN_EMAIL = 'bacinhos@gmail.com';
-const ADMIN_ONLY = ['founding_followup', 'founding_invite', 'show_removed', 'membership_on_hold', 'membership_reactivated', 'title_upgrade', 'site_live'];
-const SELF_ONLY = ['welcome', 'founding_welcome', 'inquiry_confirmation', 'deal_signed_producer', 'became_verified'];
+const ADMIN_ONLY = ['application_approved', 'founding_followup', 'founding_invite', 'show_removed', 'membership_on_hold', 'membership_reactivated', 'title_upgrade', 'site_live'];
+const SELF_ONLY = ['application_received', 'welcome', 'founding_welcome', 'inquiry_confirmation', 'deal_signed_producer', 'became_verified'];
 const EMAIL_RE = /^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/;
 
 // Best-effort per-instance rate limit (per user, per hour)
@@ -719,7 +749,7 @@ module.exports = async function handler(req, res) {
   if (!template) return res.status(400).json({ error: 'Unknown email type' });
 
   // 2. Who may send what, and to whom
-  if (type === 'feedback') to = 'info@hahahub.art';
+  if (type === 'feedback' || type === 'application_new') to = 'info@hahahub.art';
   else if (ADMIN_ONLY.includes(type) && !isAdmin) return res.status(403).json({ error: 'Forbidden' });
   else if (SELF_ONLY.includes(type) && !isAdmin && to.toLowerCase() !== (user.email || '').toLowerCase()) return res.status(403).json({ error: 'Forbidden' });
 

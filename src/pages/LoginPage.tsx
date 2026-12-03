@@ -24,6 +24,13 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
   const [isResetMode, setIsResetMode] = useState(false)
   const [resetSent, setResetSent] = useState(false)
   const [fromInviteLink, setFromInviteLink] = useState(false)
+  // Membership request (members only: the admin approves every new member)
+  const [role, setRole] = useState('')
+  const [company, setCompany] = useState('')
+  const [country, setCountry] = useState('')
+  const [website, setWebsite] = useState('')
+  const [note, setNote] = useState('')
+  const [requestSent, setRequestSent] = useState(false)
 
 
   useEffect(() => {
@@ -82,7 +89,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
         // which previously left registered users stuck showing 'pending'.
         const { data: invite } = await supabase.from('invitations').select('id, plan, type').ilike('email', inviteLookupEmail).eq('status', 'pending').maybeSingle()
         const isAdmin = signupEmail === ADMIN_EMAIL
-        // FREE JOIN: anyone can register, no invite or payment needed
+        // MEMBERS ONLY: anyone can apply; invited people are approved at once, everyone else waits for the admin
         const { data, error: signUpError } = await supabase.auth.signUp({ email: signupEmail, password })
         if (signUpError) throw signUpError
         track('sign_up', { method: 'email', invited: invite ? 'yes' : 'no' })
@@ -98,6 +105,23 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
           if (profileError) {
             console.error('Profile creation failed:', profileError)
             setError('Something went wrong creating your account. Please contact info@hahahub.art so we can fix it.')
+            setLoading(false)
+            return
+          }
+          // Approved straight away (invited) or waiting for the admin? The database decides.
+          const { data: fresh } = await supabase.from('profiles').select('approval_status').eq('id', data.user.id).maybeSingle()
+          if (!isAdmin && fresh?.approval_status !== 'approved') {
+            const app = { name: name.toUpperCase(), email: signupEmail, role, company: company.trim(), country: country.trim(), website: website.trim(), note: note.trim() }
+            const { error: appError } = await supabase.from('membership_applications').upsert([{ id: data.user.id, ...app }], { onConflict: 'id' })
+            if (appError) console.error('Application save failed:', appError)
+            const send = (type: string, to: string) => fetch('/api/send-email', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ type, to, data: app })
+            }).catch(e => console.error(type + ' email failed:', e))
+            await Promise.all([send('application_received', signupEmail), send('application_new', 'info@hahahub.art')])
+            track('membership_request', { role })
+            await supabase.auth.signOut()
+            setRequestSent(true)
             setLoading(false)
             return
           }
@@ -134,6 +158,14 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
         if (data.user) {
           const { data: profile } = await supabase.from('profiles').select('*').eq('id', data.user.id).maybeSingle()
           const isAdmin = cleanLoginEmail === ADMIN_EMAIL
+          if (!isAdmin && profile && profile.approval_status && profile.approval_status !== 'approved') {
+            await supabase.auth.signOut()
+            setError(profile.approval_status === 'declined'
+              ? 'Your membership request was not approved. Questions? Write to info@hahahub.art.'
+              : 'Your membership request is still being reviewed. You will get an email as soon as you are approved.')
+            setLoading(false)
+            return
+          }
           if (profile?.suspended && !isAdmin) {
             await supabase.auth.signOut()
             setError('Your membership is on hold while we review it. Check your email or write to info@hahahub.art.')
@@ -192,6 +224,19 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
     </div>
   )
 
+  if (requestSent) return (
+    <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-brand-black overflow-x-hidden">
+      <div className="w-full max-w-md bg-white border-8 border-black p-6 md:p-12 shadow-[12px_12px_0px_#FFC80E] text-black">
+        <div className="mb-8 flex justify-center"><Logo height={44} /></div>
+        <p className="text-[10px] font-black uppercase tracking-[0.3em] text-gray-500 mb-2 italic">Members only</p>
+        <h2 className="text-3xl font-black uppercase italic mb-4">Request received.</h2>
+        <p className="font-bold italic text-gray-600 mb-4">Every HahaHub member is approved by hand. We usually reply within a few days.</p>
+        <p className="font-bold italic text-gray-600 mb-8">Once you are approved, you will get an email at <strong>{email.trim().toLowerCase()}</strong> and can log in with the password you just chose.</p>
+        <button onClick={onBack} className="w-full bg-black text-brand-yellow font-black py-5 uppercase border-4 border-black shadow-neo-cyan italic">Back to HahaHub</button>
+      </div>
+    </div>
+  )
+
   // MAIN LOGIN/REGISTER FORM
   return (
     <div className="min-h-screen flex items-center justify-center px-4 py-8 bg-brand-black text-black overflow-x-hidden">
@@ -205,7 +250,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
           <div className="flex border-4 border-black mb-8 p-1">
             {[false, true].map((val, i) => (
               <button key={i} onClick={() => setIsNew(val)} className={`flex-1 py-3 text-xs font-black uppercase tracking-widest transition-all ${isNew === val ? 'bg-black text-white' : 'bg-transparent text-black'}`}>
-                {i === 0 ? 'LOG IN' : 'BECOME A MEMBER'}
+                {i === 0 ? 'LOG IN' : 'REQUEST MEMBERSHIP'}
               </button>
             ))}
           </div>
@@ -225,8 +270,8 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
               <div className="flex items-center gap-3 bg-brand-yellow/20 border-2 border-brand-yellow p-3">
                 <span className="text-lg">🎭</span>
                 <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-600">Membership is free</p>
-                  <p className="text-xs font-black uppercase">Create your profile in two minutes.</p>
+                  <p className="text-[10px] font-black uppercase tracking-widest text-gray-600">Members only</p>
+                  <p className="text-xs font-black uppercase">Every request is reviewed by hand. Once approved, you log in with the email and password you set here.</p>
                 </div>
               </div>
             )}
@@ -234,7 +279,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
         )}
 
         <h2 className="text-black text-2xl font-black uppercase mb-8 italic">
-          {adminMode ? 'Control Center Access' : isNew ? 'Become a member.' : 'Welcome back. 🥊'}
+          {adminMode ? 'Control Center Access' : isNew ? (fromInviteLink ? 'Create your login.' : 'Request membership.') : 'Welcome back. 🥊'}
         </h2>
 
         <form onSubmit={handleSubmit} className="space-y-6">
@@ -243,6 +288,38 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
               <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Name / Production Company</label>
               <input type="text" autoComplete="name" required value={name} onChange={e => setName(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all" placeholder="E.G. COMEDY STAGE NYC" />
             </div>
+          )}
+          {isNew && !adminMode && !fromInviteLink && (
+            <>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">You are</label>
+                <select required value={role} onChange={e => setRole(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all">
+                  <option value="" disabled>Choose…</option>
+                  <option>Producer</option>
+                  <option>Theatre / venue</option>
+                  <option>Agency / rights holder</option>
+                  <option>Playwright / creator</option>
+                  <option>Festival</option>
+                  <option>Other</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Theatre / company</label>
+                <input type="text" autoComplete="organization" required value={company} onChange={e => setCompany(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all" placeholder="E.G. TEATER KOMEDIJA" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Country</label>
+                <input type="text" autoComplete="country-name" required value={country} onChange={e => setCountry(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all" placeholder="E.G. SLOVENIA" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Website or Instagram <span className="normal-case tracking-normal text-gray-400">(optional)</span></label>
+                <input type="text" inputMode="url" value={website} onChange={e => setWebsite(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all" placeholder="theatre.com or @theatre" />
+              </div>
+              <div>
+                <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Why HahaHub? <span className="normal-case tracking-normal text-gray-400">(optional)</span></label>
+                <textarea rows={3} maxLength={600} value={note} onChange={e => setNote(e.target.value)} className="w-full bg-gray-100 border-4 border-black px-4 py-4 font-bold outline-none focus:border-brand-cyan transition-all resize-none" placeholder="A show you want to license abroad, or the kind of comedy you are looking for." />
+              </div>
+            </>
           )}
           <div>
             <label className="block text-[10px] font-black uppercase tracking-[0.2em] mb-2 text-gray-500 italic">Email Address</label>
@@ -256,7 +333,7 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
           {error && <div className="bg-brand-pink text-white p-4 font-black uppercase text-xs italic tracking-wider">{error}</div>}
 
           <button type="submit" disabled={loading} className="w-full bg-black text-brand-yellow font-black py-5 uppercase text-lg border-4 border-black shadow-neo-cyan italic hover:bg-brand-pink transition-all">
-            {loading ? 'Tickling...' : adminMode ? 'ENTER HQ' : isNew ? 'BECOME A MEMBER →' : 'LOG IN →'}
+            {loading ? 'Tickling...' : adminMode ? 'ENTER HQ' : isNew ? (fromInviteLink ? 'CREATE MY LOGIN →' : 'SEND REQUEST →') : 'LOG IN →'}
           </button>
         </form>
 

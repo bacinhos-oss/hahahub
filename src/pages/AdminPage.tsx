@@ -1,3 +1,4 @@
+import AdminApplications from './AdminApplications';
 import AdminOutreach from './AdminOutreach';
 import { Logo } from '../components/Logo';
 import React, { useState, useEffect } from 'react';
@@ -53,7 +54,8 @@ function generatePassword(name: string, email: string): string {
 }
 
 const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDeleteShow }) => {
-  const [activeTab, setActiveTab] = useState<'analytics' | 'access' | 'outreach' | 'catalog' | 'inquiries' | 'errors'>('analytics');
+  const [activeTab, setActiveTab] = useState<'applications' | 'analytics' | 'access' | 'outreach' | 'catalog' | 'inquiries' | 'errors'>('analytics');
+  const [pendingCount, setPendingCount] = useState(0);
   const [inquiries, setInquiries] = useState<any[]>([]);
   const [openInquiry, setOpenInquiry] = useState<string | null>(null);
   const isFresh = (d: string) => Date.now() - new Date(d).getTime() < 48 * 3600 * 1000;
@@ -75,6 +77,9 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
   useEffect(() => {
     loadUsers();
     loadInvites();
+    // Badge on the Applications tab
+    supabase.from('profiles').select('id', { count: 'exact', head: true }).eq('approval_status', 'pending')
+      .then(({ count }) => setPendingCount(count || 0));
     supabase.from('inquiries').select('*').order('created_at', { ascending: false }).limit(200)
       .then(({ data }) => { if (data) setInquiries(data); });
   }, []);
@@ -99,7 +104,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
 
   const loadUsers = async () => {
     setLoadingUsers(true);
-    const { data } = await supabase.from('profiles').select('id, name, email, is_paid, is_verified, is_founding, suspended, member_tier, uploaded_show_ids, subscription_expiry, user_type').order('created_at', { ascending: false });
+    const { data } = await supabase.from('profiles').select('*').order('created_at', { ascending: false });
     const seen: Record<string, { last: string | null; joined: string | null }> = {};
     let seenOk = false;
     try {
@@ -107,7 +112,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
       seenOk = !lsErr;
       (ls || []).forEach((r: any) => { seen[r.id] = { last: r.last_sign_in_at, joined: r.created_at }; });
     } catch (e) { console.error(e); }
-    setUsers((data || []).map((u: any) => ({ ...u, last_seen: seenOk ? (seen[u.id]?.last || null) : undefined, joined_at: seen[u.id]?.joined || null })));
+    setUsers((data || []).filter((u: any) => !u.approval_status || u.approval_status === 'approved').map((u: any) => ({ ...u, last_seen: seenOk ? (seen[u.id]?.last || null) : undefined, joined_at: seen[u.id]?.joined || null })));
     setLoadingUsers(false);
   };
 
@@ -293,6 +298,7 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
         </div>
         <nav className="flex border-t-2 border-white/10 overflow-x-auto">
           {([
+            { key: 'applications', label: 'Applications', icon: 'how_to_reg' },
             { key: 'analytics', label: 'Producers', icon: 'group' },
             { key: 'outreach', label: 'Outreach', icon: 'campaign' },
             { key: 'access', label: 'Invites', icon: 'mail' },
@@ -302,9 +308,10 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
           ] as const).map(tab => (
             <button key={tab.key} onClick={() => { setActiveTab(tab.key); if (tab.key === 'analytics') loadUsers(); }}
               className={`flex items-center gap-2 px-5 py-3 border-r-2 border-white/10 transition-all flex-shrink-0 text-[10px] font-black uppercase tracking-widest italic
-                ${activeTab === tab.key ? tab.key === 'analytics' ? 'bg-brand-cyan text-black' : tab.key === 'access' ? 'bg-brand-yellow text-black' : tab.key === 'inquiries' ? 'bg-brand-cyan text-black' : 'bg-brand-pink text-white' : 'text-white/40 hover:text-white'}`}>
+                ${activeTab === tab.key ? tab.key === 'analytics' ? 'bg-brand-cyan text-black' : tab.key === 'access' || tab.key === 'applications' ? 'bg-brand-yellow text-black' : tab.key === 'inquiries' ? 'bg-brand-cyan text-black' : 'bg-brand-pink text-white' : 'text-white/40 hover:text-white'}`}>
               <span className="material-symbols-outlined text-sm">{tab.icon}</span>
               {tab.label}
+              {tab.key === 'applications' && pendingCount > 0 && <span className="ml-1 bg-brand-yellow text-black text-[9px] font-black px-1.5 py-0.5 rounded-full">{pendingCount}</span>}
               {tab.key === 'inquiries' && freshCount > 0 && <span className="ml-1 bg-brand-pink text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">{freshCount}</span>}
             </button>
           ))}
@@ -327,10 +334,13 @@ const AdminPage: React.FC<AdminPageProps> = ({ onNavigate, onLogout, shows, onDe
         {/* HEADER */}
         <div className="mb-8">
           <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter leading-none text-white">
-            {activeTab === 'analytics' ? 'PRODUCERS' : activeTab === 'access' ? 'INVITES' : activeTab === 'outreach' ? 'OUTREACH' : 'ARCHIVE'}
+            {activeTab === 'applications' ? 'APPLICATIONS' : activeTab === 'analytics' ? 'PRODUCERS' : activeTab === 'access' ? 'INVITES' : activeTab === 'outreach' ? 'OUTREACH' : 'ARCHIVE'}
           </h1>
           <div className="h-2 w-32 bg-spectrumLight-red mt-2"></div>
         </div>
+
+        {/* APPLICATIONS TAB (members only: approve new members) */}
+        {activeTab === 'applications' && <AdminApplications onPendingCount={setPendingCount} />}
 
         {/* PRODUCERS TAB */}
         {activeTab === 'analytics' && (

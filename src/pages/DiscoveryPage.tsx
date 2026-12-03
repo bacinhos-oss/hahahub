@@ -23,6 +23,9 @@ interface DiscoveryPageProps {
   initialShowId?: string | null;
 }
 
+// How many shows a visitor who is not logged in can see (members only)
+const VISITOR_PEEK = 5;
+
 const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, user, onToggleFavorite, onUpdateStats, shows, onViewProducer, initialShowId }) => {
   const [selectedShowId, setSelectedShowId] = useState<string | null>(initialShowId || null);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -1077,22 +1080,14 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
                 <p className="text-white/30 text-xs italic">Try adjusting genre, language or search term.</p>
                 {filtersActive && <button onClick={clearFilters} className="mt-2 bg-white text-black px-6 py-3 font-black uppercase italic text-xs border-2 border-black hover:bg-brand-pink hover:text-white transition-all">Clear all filters</button>}
               </div>
-            ) : filteredShows.map((show, index) => {
-              const isFreeBlocked = !user && index >= 5;
+            ) : (user ? filteredShows : filteredShows.slice(0, VISITOR_PEEK)).map((show) => {
               return (
               <div
                 key={show.id}
-                onClick={() => isFreeBlocked ? onNavigate('login') : handleShowSelect(show)}
+                onClick={() => handleShowSelect(show)}
                 className={`group relative cursor-pointer bg-brand-surface border-2 border-white/30 overflow-hidden flex flex-col transition-all duration-300
-                  ${isFreeBlocked ? 'opacity-40' : 'hover:border-brand-pink hover:shadow-[0_0_20px_rgba(239, 73, 134,0.3)]'}`}
+                  hover:border-brand-pink hover:shadow-[0_0_20px_rgba(239, 73, 134,0.3)]`}
               >
-                {/* Lock overlay */}
-                {isFreeBlocked && (
-                  <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-black/70">
-                    <span className="material-symbols-outlined text-brand-yellow text-4xl mb-2">lock</span>
-                    <p className="text-brand-yellow font-black uppercase italic text-xs">Become a member to unlock</p>
-                  </div>
-                )}
 
                 {/* IMAGE */}
                 <div className="relative overflow-hidden" style={{aspectRatio:'2/3'}}>
@@ -1184,6 +1179,19 @@ const DiscoveryPage: React.FC<DiscoveryPageProps> = ({ onNavigate, onLogout, use
                 </div>
               </div>
             )})}
+            {/* Members only: visitors get a short peek, with no count of what is behind the door */}
+            {!user && !isLoading && filteredShows.length > VISITOR_PEEK && (
+              <div className="col-span-full border-2 border-brand-yellow/60 bg-brand-surface px-6 py-12 md:py-16 text-center">
+                <span className="material-symbols-outlined text-brand-yellow text-4xl mb-3 block">lock</span>
+                <p className="text-[10px] font-black uppercase tracking-[0.35em] text-white/40 mb-3">Members only</p>
+                <h3 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-3">The rest is behind the curtain.</h3>
+                <p className="text-white/60 font-bold italic leading-relaxed max-w-xl mx-auto mb-8">The full catalog is open to approved members of HahaHub. Tell us who you are and we will let you in.</p>
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button onClick={() => onNavigate('login')} className="bg-white text-black font-black px-8 py-4 text-sm uppercase tracking-widest italic border-2 border-black hover:bg-brand-yellow transition-colors">Request membership</button>
+                  <button onClick={() => onNavigate('login')} className="text-white/60 hover:text-white font-black px-8 py-4 text-sm uppercase tracking-widest italic transition-colors">Members: log in</button>
+                </div>
+              </div>
+            )}
           </section>
         </div>
       </main>
