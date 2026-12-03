@@ -17,7 +17,7 @@ const FAQ_CATEGORIES = [
     items: [
       { q: 'Who is HahaHub for?', a: 'Independent and private theatres, production companies, producers, venue programmers and festival directors who work with comedy. Whether you want to license a show from another country or bring your own production abroad, HahaHub is your direct route.' },
       { q: 'What is The Laff Exchange?', a: 'The Laff Exchange is our name for how HahaHub works: producers showcase their comedies, discover new titles and license rights to each other directly, without agents or middlemen.' },
-      { q: 'Do I need to register to browse?', a: 'Guests can take a peek at a few shows. The full catalog, dossiers, tickles, LaffWire and listing a show are for members only.' },
+      { q: 'Do I need to register to browse?', a: 'The catalog is for members only. The catalog, dossiers, tickles, LaffWire and listing a show are for members only.' },
       { q: 'How do I become a member?', a: 'HahaHub is members only. Click "Request membership", tell us who you are and choose your email and password. Every request is reviewed by hand. Once you are approved you get an email and log in with the email and password you chose. Invited members are approved straight away.' },
       { q: 'Is HahaHub free?', a: 'Yes. Membership is free and needs no credit card. HahaHub takes no commission on your deals. If paid tools are introduced later, we will tell you in advance. Founding members keep free access for life.' },
     ]

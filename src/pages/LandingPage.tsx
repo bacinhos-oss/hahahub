@@ -82,7 +82,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
                 Request membership
               </button>
               <button onClick={open} className="bg-white/10 text-white font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic backdrop-blur hover:bg-white/20 transition-colors">
-                Take a peek
+                The catalog
               </button>
             </div>
             <p className="mt-8 text-xs font-bold uppercase tracking-widest text-white/40">

@@ -1,15 +1,13 @@
 import React from 'react';
 import Navigation from '../components/Navigation';
 import Footer from '../components/Footer';
-import { Page, User, Show } from '../types';
-import PosterTicker from '../components/PosterTicker';
+import { Page, User } from '../types';
 import Smile from '../components/Smile';
 
 interface AboutPageProps {
   onNavigate: (page: Page) => void;
   onLogout?: () => void;
   user?: User;
-  shows?: Show[];
 }
 
 const BELIEFS = [
@@ -53,7 +51,7 @@ const WAYS = [
   },
 ];
 
-const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user, shows = [] }) => {
+const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user }) => {
   return (
     <div className="min-h-screen bg-brand-black flex flex-col overflow-x-hidden">
       <Navigation activePage="about" onNavigate={onNavigate} onLogout={onLogout} user={user} />
@@ -87,11 +85,6 @@ const AboutPage: React.FC<AboutPageProps> = ({ onNavigate, onLogout, user, shows
               We want to change that. The producer in Lisbon should be able to find the Prague hit in a minute, read it, watch it and call its producer the same day.
             </p>
           </section>
-
-          {/* SOME OF THEM ARE HERE (poster strip, no count: members only) */}
-          <div className="-mx-4 md:-mx-12">
-            <PosterTicker shows={shows} title="Some of them are already here" onOpen={() => onNavigate('discovery')} />
-          </div>
 
           {/* WHAT WE BELIEVE */}
           <section className="border-t border-white/10 pt-12">
