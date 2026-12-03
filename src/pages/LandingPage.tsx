@@ -56,7 +56,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
           <div className="relative w-full max-w-[1500px] mx-auto px-4 md:px-12 pt-32 pb-16 md:pb-24">
             <p className="text-[10px] sm:text-xs font-bold uppercase tracking-[0.35em] text-white/60 mb-5">
-              Members only · Comedy theatre
+              International Comedy Theatre Producers Platform · Members only
             </p>
             <h1 className="font-display text-white text-5xl sm:text-7xl md:text-8xl leading-[0.9] tracking-tight mb-5">
               The Laff<br />Exchange
@@ -66,11 +66,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               <span className="text-brand-pink">Set up.</span>{' '}
               <span className="text-brand-cyan">Punch.</span>
             </p>
-            <p className="text-xl md:text-2xl font-black uppercase italic tracking-tight text-white mb-3">
-              A private club for comedy theatre.
-            </p>
-            <p className="text-base md:text-lg text-white/60 max-w-xl mb-10 leading-relaxed">
-              Producers, theatres and festivals license proven comedies to each other, directly. By invitation or approval.
+            <p className="text-base md:text-lg text-white/70 max-w-2xl mb-10 leading-relaxed">
+              HahaHub is the international professional network for theatre comedy producers. Showcase productions, discover new titles, connect directly with fellow producers, and create new licensing opportunities.
             </p>
             <div className="flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
               <button onClick={request} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
