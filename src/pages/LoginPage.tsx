@@ -41,6 +41,8 @@ const LoginPage: React.FC<Props> = ({ onSuccess, onBack, setCurrentUser, adminMo
     // on the Sign Up tab instead of Log In (which would fail with no
     // account yet).
     if (hash === 'signup') { setIsNew(true); setFromInviteLink(true) }
+    // "Request membership" buttons open the request tab directly
+    try { if (sessionStorage.getItem('hh_request')) { sessionStorage.removeItem('hh_request'); setIsNew(true) } } catch { /* private mode */ }
   }, [])
 
   const handleForgotPassword = async () => {

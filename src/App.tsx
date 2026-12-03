@@ -114,6 +114,8 @@ const App: React.FC = () => {
       if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
         if (session?.user) {
           loadProfile(session.user.id, session.user.email!, event === 'INITIAL_SESSION')
+          // Shows are members only: load them again once someone has signed in
+          if (event === 'SIGNED_IN') loadShows()
           // On a fresh page load with an already-active session (e.g. after
           // a browser refresh), land logged-in users on Discovery instead of
           // the public Landing page. Only kicks in if nothing else (like a
@@ -133,6 +135,7 @@ const App: React.FC = () => {
         }
       } else if (event === 'SIGNED_OUT') {
         setCurrentUser(null)
+        setShows([])
         setLoading(false)
       }
     })

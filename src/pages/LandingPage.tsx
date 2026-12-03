@@ -3,27 +3,15 @@ import Footer from '../components/Footer';
 import { Page } from '../types';
 import { Logo } from '../components/Logo';
 import FloatingColors from '../components/FloatingColors'
-import { SpectrumBar } from '../components/SpectrumBar';
-import Smile from '../components/Smile';
-import { Mascot, TIERS, TIER_ORDER } from '../components/Mascot';
+import { requestMembership } from '../lib/requestMembership';
 
 interface LandingPageProps {
   onNavigate: (page: Page) => void;
 }
 
-const PILLARS = [
-  { icon: 'theater_comedy', title: 'Showcase', text: 'Present your productions to producers, venues and festivals worldwide.' },
-  { icon: 'travel_explore', title: 'Discover', text: 'Find new titles by genre, cast size, language and humor type.' },
-  { icon: 'forum', title: 'Connect', text: 'Talk directly with fellow producers. No agents, no middlemen.' },
-  { icon: 'handshake', title: 'License', text: 'Agree the terms with the rights holder. The deal is between you and the producer.' },
-];
-
 const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
   const join = () => onNavigate('login');
-
-  const navLink = (label: string, page: Page) => (
-    <button onClick={() => onNavigate(page)} className="text-xs font-black tracking-widest uppercase italic pb-1 border-b-4 border-transparent text-white/60 hover:text-white hover:border-white/40 transition-all">{label}</button>
-  );
+  const request = () => requestMembership(onNavigate);
 
   return (
     <div className="flex flex-col w-full bg-brand-black overflow-x-hidden">
@@ -36,9 +24,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
               <Logo idle height={30} className="md:hidden" />
               <Logo idle height={44} className="hidden md:block" />
             </button>
-            <nav className="hidden md:flex items-center gap-8">
-              {navLink('FAQ', 'faq')}
-            </nav>
           </div>
           <div className="flex items-center gap-4">
             <button onClick={join} className="bg-white text-black font-black px-4 md:px-6 py-2 text-xs md:text-sm uppercase tracking-widest italic whitespace-nowrap hover:bg-brand-pink hover:text-white transition-colors">
@@ -50,7 +35,7 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
 
       <main>
         {/* HERO */}
-        <section className="relative min-h-[80vh] flex items-end md:items-center overflow-hidden">
+        <section className="relative min-h-[100svh] flex items-end md:items-center overflow-hidden">
           <div
             className="absolute inset-0"
             style={{ background: 'radial-gradient(ellipse 60% 70% at 85% 20%, rgba(239,73,134,0.28), transparent 60%), radial-gradient(ellipse 55% 60% at 100% 85%, rgba(25,155,191,0.25), transparent 60%), radial-gradient(ellipse 50% 60% at 60% 100%, rgba(251,162,27,0.18), transparent 60%), radial-gradient(ellipse 45% 55% at 20% 0%, rgba(131,57,152,0.22), transparent 60%)' }}
@@ -74,8 +59,8 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
             <p className="text-base md:text-lg text-white/70 max-w-2xl mb-10 leading-relaxed">
               HahaHub is the international professional network for theatre comedy producers. Showcase productions, discover new titles, connect directly with fellow producers, and create new licensing opportunities.
             </p>
-            <div className="flex flex-col sm:flex-row gap-3">
-              <button onClick={join} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button onClick={request} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
                 Request membership
               </button>
             </div>
@@ -85,125 +70,6 @@ const LandingPage: React.FC<LandingPageProps> = ({ onNavigate }) => {
           </div>
         </section>
 
-        {/* PILLARS */}
-        <section className="max-w-[1500px] mx-auto px-4 md:px-12 py-16 md:py-24">
-          <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-12 max-w-3xl leading-tight">
-            Find comedy shows from around the world and license them directly from the producers.
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 md:gap-12">
-            {PILLARS.map(p => (
-              <div key={p.title}>
-                <span className="material-symbols-outlined text-3xl text-brand-pink mb-4 block">{p.icon}</span>
-                <h3 className="text-lg font-black uppercase italic tracking-widest text-white mb-2">{p.title}</h3>
-                <p className="text-white/60 font-bold italic leading-relaxed">{p.text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* HOW IT WORKS */}
-        <section className="border-t border-white/10 bg-white/[0.02]">
-          <div className="max-w-[1500px] mx-auto px-4 md:px-12 py-16 md:py-20">
-            <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-10">How it works</h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
-              {[
-                { n: '1', c: 'text-brand-yellow', t: 'Request membership', d: 'Tell us who you are. Every member is approved by hand. Membership is free.' },
-                { n: '2', c: 'text-brand-pink', t: 'List or find a show', d: 'Upload your production, or browse titles by language, genre and cast size.' },
-                { n: '3', c: 'text-brand-cyan', t: 'Send an inquiry', d: 'Tickle the show you like. The producer gets your message and replies directly.' },
-              ].map(st => (
-                <div key={st.n} className="flex gap-4">
-                  <span className={`text-5xl font-black italic leading-none ${st.c}`}>{st.n}</span>
-                  <div>
-                    <h3 className="text-lg font-black uppercase italic tracking-widest text-white mb-1">{st.t}</h3>
-                    <p className="text-white/60 font-bold italic leading-relaxed">{st.d}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="mt-12">
-              <button onClick={join} className="bg-white text-black font-black px-8 py-4 text-sm md:text-base uppercase tracking-widest italic hover:bg-brand-pink hover:text-white transition-colors">
-                Request membership
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* A DEAL, STEP BY STEP */}
-        <section className="border-t border-white/10">
-          <div className="max-w-[1500px] mx-auto px-4 md:px-12 py-16 md:py-20">
-            <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-yellow mb-3">Example</p>
-            <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-3">A deal, step by step</h2>
-            <p className="text-white/60 font-bold italic leading-relaxed mb-10 max-w-2xl">A comedy that runs in Ljubljana. A theatre in Vienna wants a local version. This is how it goes on HahaHub.</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-8">
-              {[
-                { t: 'Tickle', c: 'text-brand-yellow', d: 'The Vienna producer finds the show in the catalog and sends a tickle: who they are, their venue, when they would like to stage it.' },
-                { t: 'Talk', c: 'text-brand-pink', d: 'The Ljubljana producer gets the message and replies directly. No agent in between. They exchange the script, video and numbers.' },
-                { t: 'Agree', c: 'text-brand-cyan', d: 'They settle the terms the producer set when listing: royalty percentage, advance, what is in the package, territory and dates.' },
-                { t: 'Sign and play', c: 'text-white', d: 'They sign the licence with each other. The deal stays in Pipeline and Documents, and the show opens in Vienna.' },
-              ].map((st, i) => (
-                <div key={st.t} className="border-t-2 border-white/15 pt-5">
-                  <p className={`text-xs font-black uppercase italic tracking-widest mb-2 ${st.c}`}>{String(i + 1).padStart(2, '0')} {st.t}</p>
-                  <p className="text-white/60 font-bold italic leading-relaxed">{st.d}</p>
-                </div>
-              ))}
-            </div>
-            <p className="text-white/40 text-sm font-bold italic mt-10 max-w-2xl">HahaHub connects the two producers. The licence is between them, and the show always stays with its rights holder.</p>
-          </div>
-        </section>
-
-        {/* MEMBERSHIP */}
-        <section className="border-t border-white/10">
-          <div className="max-w-[1500px] mx-auto px-4 md:px-12 py-16 md:py-20">
-            <h2 className="text-2xl md:text-4xl font-black uppercase italic tracking-tight text-white mb-3">Membership</h2>
-            <p className="text-white/60 font-bold italic leading-relaxed mb-10 max-w-2xl">Every member gets the catalog. List your first show and you become a Verified Producer. As you grow on HahaHub, your smile changes colour.</p>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="border border-white/15 p-6 md:p-8">
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-cyan mb-2">Member</p>
-                <h3 className="text-xl font-black uppercase italic text-white mb-5">Once you are approved</h3>
-                <ul className="space-y-3 text-white/70 font-bold italic">
-                  <li>Browse the catalog</li>
-                  <li>Follow LaffWire</li>
-                  <li>Tickle shows from producers abroad</li>
-                  <li>List your own show</li>
-                  <li>Follow your tickles in Pipeline</li>
-                </ul>
-              </div>
-              <div className="border border-brand-yellow/60 p-6 md:p-8">
-                <p className="text-[10px] font-black uppercase tracking-[0.3em] text-brand-yellow mb-2">Verified Producer</p>
-                <h3 className="text-xl font-black uppercase italic text-white mb-5">After your first show</h3>
-                <ul className="space-y-3 text-white/70 font-bold italic">
-                  <li>Scripts: read script excerpts across the catalog</li>
-                  <li>Creators: see who is behind each show</li>
-                  <li>Performance history: see where each show has played</li>
-                  <li>Your full Studio in My Hub: Analytics, Documents, Calculator and HahaFriends</li>
-                </ul>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-6 mt-10">
-              {TIER_ORDER.map(t => (
-                <div key={t} className="flex items-center gap-4">
-                  <Mascot tier={t} height={56} />
-                  <div>
-                    <p className="text-xs font-black uppercase italic tracking-widest" style={{ color: TIERS[t].text }}>{TIERS[t].label}</p>
-                    <p className="text-white/50 text-sm font-bold italic leading-snug">{TIERS[t].desc}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        {/* LEGAL */}
-        <section className="border-t border-white/10">
-          <div className="flex flex-col items-center pt-16 pb-4">
-            <Smile height={110} />
-            <p className="mt-5 text-xs font-black uppercase tracking-[0.35em] italic text-white/40">Break a Laffing Leg.</p>
-          </div>
-          <p className="max-w-3xl mx-auto px-4 py-10 text-center text-xs text-white/30 leading-relaxed">
-            HahaHub is a discovery tool for professionals aged 18+ and is not a party to any licensing agreement between users. Shows remain the property of their rights holders.
-          </p>
-          <SpectrumBar height={6} />
-        </section>
       </main>
 
       <Footer onNavigate={onNavigate} />
