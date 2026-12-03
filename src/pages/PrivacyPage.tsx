@@ -24,9 +24,10 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   { title: '2. What data we collect', body: <>
     {li([
       <><span className="text-white">Account:</span> your email address, your name or company name, and your password (stored only in encrypted form by our login provider; we never see it).</>,
+      <><span className="text-white">Membership request:</span> HahaHub is members only. When you request membership you tell us your role, your theatre or company, your country and, if you wish, your website and why you want to join. If a member invited you, we also keep their invitation code and who invited you.</>,
       <><span className="text-white">Profile:</span> what you add yourself, such as a profile photo, a short bio and your city, and the title we give you (Member, Verified, Special, Founding).</>,
       <><span className="text-white">Shows you list:</span> production details, poster, photos, script excerpt, creative team, track record, rights and licensing terms.</>,
-      <><span className="text-white">Activity:</span> tickles you send and receive (including the message and contact details you enter), deals in your Pipeline, LaffWire posts and likes, and feedback you send us.</>,
+      <><span className="text-white">Activity:</span> tickles you send and receive (including the message and contact details you enter, of which HahaHub receives a copy), deals in your Pipeline, LaffWire posts and likes, and feedback you send us.</>,
       <><span className="text-white">Usage:</span> how often shows are viewed, and, if you allow it, how the site is used (Google Analytics, see section 5).</>,
       <><span className="text-white">Technical:</span> IP address and browser data in our hosting provider's server logs, kept for security.</>,
     ])}
@@ -34,7 +35,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   { title: '3. Why we use it', body: <>
     {li([
       <><span className="text-white">To run your membership and the platform</span> (performance of our agreement with you): your account, the catalog, tickles, Pipeline, LaffWire and emails about your account and your tickles.</>,
-      <><span className="text-white">To keep HahaHub safe and make it better</span> (our legitimate interest): reviewing new members, preventing misuse, security logs and view counts.</>,
+      <><span className="text-white">To keep HahaHub safe and make it better</span> (our legitimate interest): reviewing membership requests and invitations, a copy of tickles so we can help when a deal gets stuck and stop misuse, security logs and view counts.</>,
       <><span className="text-white">Analytics with cookies</span> (your consent): only if you click "Accept all".</>,
       <><span className="text-white">Legal duties</span> (legal obligation): when the law requires us to keep or hand over data.</>,
     ])}
@@ -42,8 +43,9 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
   </> },
   { title: '4. Who sees your data', body: <>
     {li([
-      <><span className="text-white">Other members and visitors</span> see what you publish: your show listings, your profile and your LaffWire posts. Script excerpts, creative teams and track records are shown only to Verified Producers.</>,
-      <><span className="text-white">The producer you tickle</span> receives your message and the contact details you enter, so they can reply to you.</>,
+      <><span className="text-white">Other approved members</span> see what you publish: your show listings, your profile and your LaffWire posts. Visitors who are not members see none of it. Script excerpts, creative teams and track records are shown only to Verified Producers.</>,
+      <><span className="text-white">The producer you tickle</span> receives your message and the contact details you enter, so they can reply to you. HahaHub receives a copy.</>,
+      <><span className="text-white">Your membership request</span> is seen only by HahaHub. A member who invited you sees that their code was used and your name.</>,
       <><span className="text-white">Our service providers</span>, who process data only on our behalf: Supabase (database, login and file storage), Vercel (hosting), Resend (sending emails) and Google (Analytics, and the web fonts the site loads from Google's servers).</>,
     ])}
     <p>Some of these providers are based in the United States. Transfers outside the EU are protected by the EU Standard Contractual Clauses or the EU-US Data Privacy Framework.</p>
@@ -56,7 +58,7 @@ const SECTIONS: { title: string; body: React.ReactNode }[] = [
     <p>You can change your choice at any time: <button onClick={openCookieSettings} className="text-brand-yellow underline">Cookie settings</button>.</p>
   </> },
   { title: '6. How long we keep it', body: <>
-    <p>We keep your data while your account is active. When you delete your account (My Hub, Profile, Delete account) or ask us to, we delete your profile, your listings and your posts. Copies in backups disappear in the normal backup cycle. We keep data longer only where the law requires it. Analytics data is kept according to the Google Analytics retention setting, at most 14 months.</p>
+    <p>We keep your data while your account is active. When you delete your account (My Hub, Profile, Delete account) or ask us to, we delete your profile, your listings and your posts. Copies in backups disappear in the normal backup cycle. If your membership request is not approved, we delete it when you ask us to. We keep data longer only where the law requires it. Analytics data is kept according to the Google Analytics retention setting, at most 14 months.</p>
   </> },
   { title: '7. Your rights', body: <>
     <p>Under the GDPR you have the right to:</p>
@@ -87,7 +89,7 @@ const PrivacyPage: React.FC<PrivacyPageProps> = ({ onNavigate, onLogout, user })
             <h1 className="text-5xl md:text-7xl font-black uppercase italic tracking-tighter text-white leading-none">
               PRIVACY<br /><span className="text-spectrumLight-purple">POLICY.</span>
             </h1>
-            <p className="text-white/40 font-bold italic">Last updated: November 2026</p>
+            <p className="text-white/40 font-bold italic">Last updated: December 2026</p>
           </section>
 
           <div className="space-y-12 text-white/70 font-bold italic leading-relaxed">

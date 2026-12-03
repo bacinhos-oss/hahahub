@@ -266,7 +266,7 @@ const templates = {
     </td></tr>
     <tr><td style="padding:10px 0;border-bottom:1px solid #1a1a1a">
       <span style="color:#FFC80E;font-weight:900;font-size:14px">02</span>
-      <span style="color:#ccc;font-size:14px;margin-left:12px">Choose JOIN, not Log In. You do not have an account yet.</span>
+      <span style="color:#ccc;font-size:14px;margin-left:12px">The link opens "Create your login". You do not have an account yet.</span>
     </td></tr>
     <tr><td style="padding:10px 0;border-bottom:1px solid #1a1a1a">
       <span style="color:#FFC80E;font-weight:900;font-size:14px">03</span>
@@ -377,7 +377,7 @@ const templates = {
         </td></tr>
       </table>
       <p style="color:rgba(255,255,255,0.5);font-size:11px;line-height:1.6;margin:0 0 14px">
-        Click below, choose JOIN, then enter your name, the email above, and a password. You can use the suggested one or set your own. Just make sure the email matches exactly.
+        Click below to open "Create your login", then enter your name, the email above, and a password. You can use the suggested one or set your own. Just make sure the email matches exactly.
       </p>
       <a href="https://www.hahahub.art/#signup" style="background:#FFC80E;color:#000;padding:14px 28px;font-weight:900;text-decoration:none;text-transform:uppercase;letter-spacing:2px;display:inline-block;font-size:12px;border:3px solid #000;font-style:italic">Tickle In →</a>
       <p style="color:rgba(255,255,255,0.3);font-size:11px;margin:14px 0 0">You can change your password later in My Hub → My Profile.</p>

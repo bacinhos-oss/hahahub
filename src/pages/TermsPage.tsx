@@ -17,21 +17,21 @@ const TermsPage: React.FC<Props> = ({ onNavigate, onLogout, user }) => {
         <div>
           <p className="text-brand-cyan text-xs font-black uppercase tracking-widest italic mb-2">Legal</p>
           <h1 className="text-5xl font-black uppercase italic text-white tracking-tighter">Terms <span className="text-spectrumLight-purple">of Service</span></h1>
-          <p className="text-white/40 text-sm mt-3">Last updated: 21 November 2026</p>
+          <p className="text-white/40 text-sm mt-3">Last updated: 3 December 2026</p>
         </div>
 
         {[
           {
             title: '1. About HahaHub',
-            content: `HahaHub (hahahub.art, "Platform", "we", "us") is an international professional network for comedy theatre producers, operated by ${OPERATOR.name}, ${OPERATOR_ADDRESS}, European Union. It enables producers ("Users") to list, discover and license comedy theatre productions internationally. HahaHub connects rights holders and licensees but is not a party to any agreement concluded between Users.`
+            content: `HahaHub (hahahub.art, "Platform", "we", "us") is an international professional network for comedy theatre producers, operated by ${OPERATOR.name}, ${OPERATOR_ADDRESS}, European Union. It enables producers ("Users") to list, discover and license comedy theatre productions internationally. HahaHub is members only. HahaHub connects rights holders and licensees but is not a party to any agreement concluded between Users.`
           },
           {
             title: '2. Acceptance of Terms',
             content: `By registering an account or using the Platform in any way, you agree to be bound by these Terms of Service. If you do not agree, you must not use the Platform. We reserve the right to update these Terms at any time. Continued use of the Platform after changes constitutes acceptance of the revised Terms.`
           },
           {
-            title: '3. Eligibility',
-            content: `You must be at least 18 years old and have the legal capacity to enter into contracts to use HahaHub. By registering, you represent that you meet these requirements and that all information you provide is accurate and complete.`
+            title: '3. Eligibility and membership',
+            content: `You must be at least 18 years old and have the legal capacity to enter into contracts to use HahaHub. By registering, you represent that you meet these requirements and that all information you provide is accurate and complete. Membership is by approval or by invitation: HahaHub reviews every membership request and may accept or decline it at its discretion, without giving reasons. Members may receive personal invitation codes; each code admits one person, works once and may not be sold. HahaHub may cancel unused codes and suspend members who misuse them.`
           },
           {
             title: '4. User Accounts',
@@ -47,7 +47,7 @@ const TermsPage: React.FC<Props> = ({ onNavigate, onLogout, user }) => {
           },
           {
             title: '7. Fees',
-            content: `HahaHub is currently free to join and use. HahaHub does not charge commission on rights deals concluded through the Platform. If paid features are introduced in the future, we will notify registered Users in advance, and no payment will be required without your agreement.`
+            content: `Membership of HahaHub is currently free. HahaHub does not charge commission on rights deals concluded through the Platform. If paid features are introduced in the future, we will notify registered Users in advance, and no payment will be required without your agreement.`
           },
           {
             title: '8. Founding Members',
